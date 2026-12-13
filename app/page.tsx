@@ -30,7 +30,7 @@ export default async function HomePage() {
         </header>
 
         <div className="grid flex-1 gap-8 overflow-hidden py-8 sm:py-12 lg:grid-cols-[1fr_0.95fr] lg:items-center">
-          <div className="hero-slide-in-left">
+          <div className="hero-slide-in-left min-w-0">
             <p className="text-sm font-semibold uppercase tracking-[0.18em] text-blue-700">
               {t.home.eyebrow}
             </p>
@@ -53,7 +53,7 @@ export default async function HomePage() {
             </div>
           </div>
 
-          <div className="hero-slide-in-right">
+          <div className="hero-slide-in-right min-w-0">
             <InvoicePreview copy={t.home} />
           </div>
         </div>
@@ -184,7 +184,7 @@ function PreviewRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-center justify-between gap-4">
       <span className="text-zinc-500">{label}</span>
-      <span className="font-medium text-zinc-900">{value}</span>
+      <span className="min-w-0 break-words text-right font-medium text-zinc-900">{value}</span>
     </div>
   );
 }
