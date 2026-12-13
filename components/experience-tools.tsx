@@ -58,7 +58,8 @@ export function ExperienceTools({ labels }: { labels: ExperienceLabels }) {
   );
 
   useEffect(() => {
-    const saved = window.localStorage.getItem(THEME_KEY);
+    let saved: string | null = null;
+    try { saved = window.localStorage.getItem(THEME_KEY); } catch { /* Storage may be blocked by browser privacy settings. */ }
     const nextTheme: Theme = saved === "dark" || saved === "light"
       ? saved
       : window.matchMedia("(prefers-color-scheme: dark)").matches
@@ -80,7 +81,7 @@ export function ExperienceTools({ labels }: { labels: ExperienceLabels }) {
       const nextTheme = current === "dark" ? "light" : "dark";
       document.documentElement.dataset.theme = nextTheme;
       document.documentElement.style.colorScheme = nextTheme;
-      window.localStorage.setItem(THEME_KEY, nextTheme);
+      try { window.localStorage.setItem(THEME_KEY, nextTheme); } catch { /* Theme still applies for this session. */ }
       return nextTheme;
     });
   }, []);
@@ -144,7 +145,7 @@ export function ExperienceTools({ labels }: { labels: ExperienceLabels }) {
         setNotice(labels.copied);
       }
     } catch (error) {
-      if ((error as DOMException).name !== "AbortError") setNotice(labels.copied);
+      if ((error as DOMException).name !== "AbortError") setNotice("");
     }
     window.setTimeout(() => setNotice(""), 2200);
   }
@@ -270,12 +271,12 @@ export function ExperienceTools({ labels }: { labels: ExperienceLabels }) {
                 placeholder={labels.commandPlaceholder}
                 aria-label={labels.commandPlaceholder}
               />
-              <kbd>Esc</kbd>
+              <button type="button" className="min-h-11 px-2" aria-label={labels.close} onClick={() => setPaletteOpen(false)}>×</button>
             </div>
             <div className="command-results">
               <p className="command-group-label">{labels.navigation}</p>
               {filteredCommands.length ? (
-                filteredCommands.map((command, index) => (
+                filteredCommands.map((command) => (
                   <button
                     key={command.href}
                     type="button"
@@ -291,7 +292,6 @@ export function ExperienceTools({ labels }: { labels: ExperienceLabels }) {
                         (event.currentTarget.previousElementSibling as HTMLButtonElement | null)?.focus();
                       }
                     }}
-                    autoFocus={index === 0 && Boolean(query)}
                   >
                     <span>{command.label}</span>
                     {command.shortcut ? <kbd>{command.shortcut}</kbd> : null}
