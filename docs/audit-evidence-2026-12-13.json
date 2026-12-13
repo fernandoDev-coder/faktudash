@@ -1,0 +1,682 @@
+{
+  "date": "2026-12-13",
+  "publication": "BLOCKED",
+  "evidenceRoot": "C:/Users/fercu/.codex/audits/faktudash-20261213",
+  "engines": [
+    "chromium",
+    "firefox",
+    "webkit"
+  ],
+  "widths": [
+    320,
+    375,
+    390,
+    430,
+    768,
+    1024,
+    1440
+  ],
+  "privateLayoutFirstFinalPass": {
+    "cases": 504,
+    "pass": 484,
+    "fail": 20
+  },
+  "focusedChecks": {
+    "cases": 45,
+    "pass": 41,
+    "fail": 4
+  },
+  "longContent": {
+    "cases": 84,
+    "pass": 84,
+    "fail": 0
+  },
+  "print": {
+    "cases": 6,
+    "pass": 6,
+    "fail": 0
+  },
+  "publicSmoke": {
+    "cases": 39,
+    "pass": 39,
+    "fail": 0
+  },
+  "webcraftCore": {
+    "PASS": 1735,
+    "FAIL": 28,
+    "NOT RUN": 139,
+    "NOT APPLICABLE": 326
+  },
+  "webcraftRecheck": {
+    "PASS": 126,
+    "FAIL": 0,
+    "NOT RUN": 36,
+    "NOT APPLICABLE": 65
+  },
+  "performance": {
+    "counts": {
+      "PASS": 33,
+      "FAIL": 3,
+      "NOT RUN": 0,
+      "NOT APPLICABLE": 0
+    },
+    "medians": [
+      {
+        "routeIndex": 0,
+        "formFactor": "mobile",
+        "repetitions": 2,
+        "metrics": {
+          "lcpMs": {
+            "median": 1263.1239999999998,
+            "min": 1230.701495088269,
+            "max": 1263.1239999999998,
+            "range": 32.42250491173081,
+            "individual": [
+              1263.1239999999998,
+              1230.701495088269
+            ]
+          },
+          "cls": {
+            "median": 0,
+            "min": 0,
+            "max": 0,
+            "range": 0,
+            "individual": [
+              0,
+              0
+            ]
+          },
+          "fcpMs": {
+            "median": 1263.1239999999998,
+            "min": 1230.701495088269,
+            "max": 1263.1239999999998,
+            "range": 32.42250491173081,
+            "individual": [
+              1263.1239999999998,
+              1230.701495088269
+            ]
+          },
+          "tbtMs": {
+            "median": 4610,
+            "min": 1061.0000000000002,
+            "max": 4610,
+            "range": 3549,
+            "individual": [
+              4610,
+              1061.0000000000002
+            ]
+          },
+          "speedIndexMs": {
+            "median": 3449.9703723650364,
+            "min": 2363.4029038139743,
+            "max": 3449.9703723650364,
+            "range": 1086.5674685510621,
+            "individual": [
+              3449.9703723650364,
+              2363.4029038139743
+            ]
+          },
+          "transferBytes": {
+            "median": 802415,
+            "min": 802402,
+            "max": 802415,
+            "range": 13,
+            "individual": [
+              802415,
+              802402
+            ]
+          },
+          "requests": {
+            "median": 19,
+            "min": 19,
+            "max": 19,
+            "range": 0,
+            "individual": [
+              19,
+              19
+            ]
+          }
+        },
+        "throttlingMethod": "simulate"
+      },
+      {
+        "routeIndex": 0,
+        "formFactor": "desktop",
+        "repetitions": 2,
+        "metrics": {
+          "lcpMs": {
+            "median": 347.224,
+            "min": 334.09799999999996,
+            "max": 347.224,
+            "range": 13.126000000000033,
+            "individual": [
+              347.224,
+              334.09799999999996
+            ]
+          },
+          "cls": {
+            "median": 0,
+            "min": 0,
+            "max": 0,
+            "range": 0,
+            "individual": [
+              0,
+              0
+            ]
+          },
+          "fcpMs": {
+            "median": 347.224,
+            "min": 334.09799999999996,
+            "max": 347.224,
+            "range": 13.126000000000033,
+            "individual": [
+              347.224,
+              334.09799999999996
+            ]
+          },
+          "tbtMs": {
+            "median": 315.388,
+            "min": 13,
+            "max": 315.388,
+            "range": 302.388,
+            "individual": [
+              315.388,
+              13
+            ]
+          },
+          "speedIndexMs": {
+            "median": 1031.4090221671981,
+            "min": 840.9561875001028,
+            "max": 1031.4090221671981,
+            "range": 190.45283466709532,
+            "individual": [
+              1031.4090221671981,
+              840.9561875001028
+            ]
+          },
+          "transferBytes": {
+            "median": 802415,
+            "min": 802407,
+            "max": 802415,
+            "range": 8,
+            "individual": [
+              802407,
+              802415
+            ]
+          },
+          "requests": {
+            "median": 19,
+            "min": 19,
+            "max": 19,
+            "range": 0,
+            "individual": [
+              19,
+              19
+            ]
+          }
+        },
+        "throttlingMethod": "simulate"
+      },
+      {
+        "routeIndex": 1,
+        "formFactor": "mobile",
+        "repetitions": 2,
+        "metrics": {
+          "lcpMs": {
+            "median": 1215.04609351097,
+            "min": 1210.462,
+            "max": 1215.04609351097,
+            "range": 4.5840935109699785,
+            "individual": [
+              1215.04609351097,
+              1210.462
+            ]
+          },
+          "cls": {
+            "median": 0,
+            "min": 0,
+            "max": 0,
+            "range": 0,
+            "individual": [
+              0,
+              0
+            ]
+          },
+          "fcpMs": {
+            "median": 1215.04609351097,
+            "min": 1210.462,
+            "max": 1215.04609351097,
+            "range": 4.5840935109699785,
+            "individual": [
+              1215.04609351097,
+              1210.462
+            ]
+          },
+          "tbtMs": {
+            "median": 1096.9769532445148,
+            "min": 184.5,
+            "max": 1096.9769532445148,
+            "range": 912.4769532445148,
+            "individual": [
+              1096.9769532445148,
+              184.5
+            ]
+          },
+          "speedIndexMs": {
+            "median": 2288.582837404513,
+            "min": 1749.6685999992071,
+            "max": 2288.582837404513,
+            "range": 538.914237405306,
+            "individual": [
+              2288.582837404513,
+              1749.6685999992071
+            ]
+          },
+          "transferBytes": {
+            "median": 802415,
+            "min": 802415,
+            "max": 802415,
+            "range": 0,
+            "individual": [
+              802415,
+              802415
+            ]
+          },
+          "requests": {
+            "median": 19,
+            "min": 19,
+            "max": 19,
+            "range": 0,
+            "individual": [
+              19,
+              19
+            ]
+          }
+        },
+        "throttlingMethod": "simulate"
+      },
+      {
+        "routeIndex": 1,
+        "formFactor": "desktop",
+        "repetitions": 2,
+        "metrics": {
+          "lcpMs": {
+            "median": 336.544,
+            "min": 331.842,
+            "max": 336.544,
+            "range": 4.701999999999998,
+            "individual": [
+              331.842,
+              336.544
+            ]
+          },
+          "cls": {
+            "median": 0,
+            "min": 0,
+            "max": 0,
+            "range": 0,
+            "individual": [
+              0,
+              0
+            ]
+          },
+          "fcpMs": {
+            "median": 336.544,
+            "min": 331.842,
+            "max": 336.544,
+            "range": 4.701999999999998,
+            "individual": [
+              331.842,
+              336.544
+            ]
+          },
+          "tbtMs": {
+            "median": 34.72800000000001,
+            "min": 20,
+            "max": 34.72800000000001,
+            "range": 14.728000000000009,
+            "individual": [
+              20,
+              34.72800000000001
+            ]
+          },
+          "speedIndexMs": {
+            "median": 906.7221397509788,
+            "min": 640.2710999993659,
+            "max": 906.7221397509788,
+            "range": 266.45103975161294,
+            "individual": [
+              640.2710999993659,
+              906.7221397509788
+            ]
+          },
+          "transferBytes": {
+            "median": 802415,
+            "min": 802415,
+            "max": 802415,
+            "range": 0,
+            "individual": [
+              802415,
+              802415
+            ]
+          },
+          "requests": {
+            "median": 19,
+            "min": 19,
+            "max": 19,
+            "range": 0,
+            "individual": [
+              19,
+              19
+            ]
+          }
+        },
+        "throttlingMethod": "simulate"
+      },
+      {
+        "routeIndex": 2,
+        "formFactor": "mobile",
+        "repetitions": 2,
+        "metrics": {
+          "lcpMs": {
+            "median": 1223.6979431674708,
+            "min": 1211.961708237992,
+            "max": 1223.6979431674708,
+            "range": 11.73623492947877,
+            "individual": [
+              1223.6979431674708,
+              1211.961708237992
+            ]
+          },
+          "cls": {
+            "median": 0,
+            "min": 0,
+            "max": 0,
+            "range": 0,
+            "individual": [
+              0,
+              0
+            ]
+          },
+          "fcpMs": {
+            "median": 1223.6979431674708,
+            "min": 1211.961708237992,
+            "max": 1223.6979431674708,
+            "range": 11.73623492947877,
+            "individual": [
+              1223.6979431674708,
+              1211.961708237992
+            ]
+          },
+          "tbtMs": {
+            "median": 184.15102841626458,
+            "min": 126,
+            "max": 184.15102841626458,
+            "range": 58.15102841626458,
+            "individual": [
+              184.15102841626458,
+              126
+            ]
+          },
+          "speedIndexMs": {
+            "median": 1949.8266046346066,
+            "min": 1761.0961672964831,
+            "max": 1949.8266046346066,
+            "range": 188.73043733812347,
+            "individual": [
+              1949.8266046346066,
+              1761.0961672964831
+            ]
+          },
+          "transferBytes": {
+            "median": 734445,
+            "min": 734445,
+            "max": 734445,
+            "range": 0,
+            "individual": [
+              734445,
+              734445
+            ]
+          },
+          "requests": {
+            "median": 17,
+            "min": 17,
+            "max": 17,
+            "range": 0,
+            "individual": [
+              17,
+              17
+            ]
+          }
+        },
+        "throttlingMethod": "simulate"
+      },
+      {
+        "routeIndex": 2,
+        "formFactor": "desktop",
+        "repetitions": 2,
+        "metrics": {
+          "lcpMs": {
+            "median": 341.25800000000004,
+            "min": 333.102,
+            "max": 341.25800000000004,
+            "range": 8.156000000000063,
+            "individual": [
+              341.25800000000004,
+              333.102
+            ]
+          },
+          "cls": {
+            "median": 0,
+            "min": 0,
+            "max": 0,
+            "range": 0,
+            "individual": [
+              0,
+              0
+            ]
+          },
+          "fcpMs": {
+            "median": 341.25800000000004,
+            "min": 333.102,
+            "max": 341.25800000000004,
+            "range": 8.156000000000063,
+            "individual": [
+              341.25800000000004,
+              333.102
+            ]
+          },
+          "tbtMs": {
+            "median": 15.000000000000057,
+            "min": 13,
+            "max": 15.000000000000057,
+            "range": 2.000000000000057,
+            "individual": [
+              15.000000000000057,
+              13
+            ]
+          },
+          "speedIndexMs": {
+            "median": 699.6630583327335,
+            "min": 679.5242750011139,
+            "max": 699.6630583327335,
+            "range": 20.138783331619607,
+            "individual": [
+              699.6630583327335,
+              679.5242750011139
+            ]
+          },
+          "transferBytes": {
+            "median": 734445,
+            "min": 734445,
+            "max": 734445,
+            "range": 0,
+            "individual": [
+              734445,
+              734445
+            ]
+          },
+          "requests": {
+            "median": 17,
+            "min": 17,
+            "max": 17,
+            "range": 0,
+            "individual": [
+              17,
+              17
+            ]
+          }
+        },
+        "throttlingMethod": "simulate"
+      }
+    ],
+    "budgetFailures": [
+      {
+        "check": "budget-tbtMs",
+        "evidence": {
+          "routeIndex": 0,
+          "formFactor": "mobile",
+          "median": 4610,
+          "range": 3549,
+          "min": 1061.0000000000002,
+          "max": 4610,
+          "budget": 200,
+          "individual": [
+            4610,
+            1061.0000000000002
+          ]
+        }
+      },
+      {
+        "check": "budget-tbtMs",
+        "evidence": {
+          "routeIndex": 0,
+          "formFactor": "desktop",
+          "median": 315.388,
+          "range": 302.388,
+          "min": 13,
+          "max": 315.388,
+          "budget": 200,
+          "individual": [
+            315.388,
+            13
+          ]
+        }
+      },
+      {
+        "check": "budget-tbtMs",
+        "evidence": {
+          "routeIndex": 1,
+          "formFactor": "mobile",
+          "median": 1096.9769532445148,
+          "range": 912.4769532445148,
+          "min": 184.5,
+          "max": 1096.9769532445148,
+          "budget": 200,
+          "individual": [
+            1096.9769532445148,
+            184.5
+          ]
+        }
+      }
+    ]
+  },
+  "artifacts": [
+    {
+      "name": "final-core-01/report.json",
+      "sha256": "55c809e11cb5258f69fa8403644f33d82aa2230a88cd9d58010b87f27de33209"
+    },
+    {
+      "name": "final-accessibility-01/report.json",
+      "sha256": "56ed2c23440f889ac15fe5ccc7cd910e41368170a80f80563531fef365ad25af"
+    },
+    {
+      "name": "final-accessibility-desktop-01/report.json",
+      "sha256": "8726b4de7ddf6837fe1207f7e1d67883555143bd8f627343f30439f772e4e6f4"
+    },
+    {
+      "name": "final-performance-01/report.json",
+      "sha256": "6a5568d7c40eb8f73b1bf07e0092ab936206169c213c98a1cb4ab963a78add81"
+    },
+    {
+      "name": "performance-idle-01/report.json",
+      "sha256": "9f7bddaaa94f32b390c87ed284586757711061e29c8679b331bbd246fcedb6b7"
+    },
+    {
+      "name": "public-recheck-02/report.json",
+      "sha256": "f4f92b2e44e03a2695907b42c1439e6f4842871b1d49da784bec67058a298adb"
+    },
+    {
+      "name": "final-private-v3.partial.json",
+      "sha256": "c717bba1ed308ca6c9534436e8a59bfec2ad2c9e801f6e8412b940aaea02d27b"
+    },
+    {
+      "name": "final-webkit.json",
+      "sha256": "3d8ff1ee9ddaa6a5f9600402b5bc4a547c117e51384ea0552f89b63617eaff81"
+    },
+    {
+      "name": "focused-final.json",
+      "sha256": "6b17b0a1a5cf2922d1dc5a9170f44def5751188fab6f595627d33f9ae58b17c1"
+    },
+    {
+      "name": "extra-states.json",
+      "sha256": "3af51d7b54f61b80205d5b63f2d1af93903ab9f5e220efed89f6429f796ffc7b"
+    },
+    {
+      "name": "long-content-final.json",
+      "sha256": "43c3fe7954b00d6914f3d81e2d7b80fb32e01aa689306b6bca10ad86041e8668"
+    },
+    {
+      "name": "print-final.json",
+      "sha256": "afb32c00f5b147420407e3dbd5c7ba2f3618b1b960d859228204771e9f4513b4"
+    },
+    {
+      "name": "public-smoke-final.json",
+      "sha256": "b3649663914a43e87d6095607200e151712732b3890280ca4a5ddce8ab89e46d"
+    },
+    {
+      "name": "diagnose-last.json",
+      "sha256": "ea047eac500eede106a17f39376c1ca771639499d8389959504a0d2c43e90ea2"
+    },
+    {
+      "name": "print-diagnosis.json",
+      "sha256": "c8d5fcd123de0ab01b924e793417cbd1132d56cf0e1029c75da924adfcd3b5cf"
+    },
+    {
+      "name": "tests-final-04.log",
+      "sha256": "7be4cb2c1b76c53b1d42b3e36b52b82d20bcf5d57c7703042d801072d1095fe5"
+    },
+    {
+      "name": "lint-final-04.log",
+      "sha256": "1456ffd5b18cea535de256d9a3cd1cf5759996b7112b4f9da8fcfe4933ccab11"
+    },
+    {
+      "name": "typecheck-final-02.log",
+      "sha256": "f74cca94e240872b375816027eded41878d95ed31eefdb226b1576144888c07d"
+    },
+    {
+      "name": "final-clean-build-04.log",
+      "sha256": "8dce3b0daf5f2f5da24abd7e1787cb0968813073e5b0aa2c5c7bc9299ffe4ec5"
+    },
+    {
+      "name": "npm-audit-normalized.json",
+      "sha256": "15b88a81f4594c7ab78355892210084376483a9346fbd0d0775a97d671a32303"
+    },
+    {
+      "name": "gitleaks-all-refs-final.json",
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+    },
+    {
+      "name": "gitleaks-source.json",
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+    },
+    {
+      "name": "vercel-clean-build-evidence.json",
+      "sha256": "16d82c7e35eb23e2a7712553722cd9621bda936ba91a1c9245fe6cb6662e9076"
+    },
+    {
+      "name": "release-gate-01/gate.json",
+      "sha256": "07d3e130f840dfe39fba88684bb70736d9b54578233b4e4ec3a3ea5db1350d4a"
+    }
+  ]
+}
