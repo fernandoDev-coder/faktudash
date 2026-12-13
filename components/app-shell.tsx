@@ -64,7 +64,7 @@ export function AppShell({
       </aside>
 
       <header className="sticky top-0 z-20 border-b border-zinc-200 bg-white/95 px-4 py-3 backdrop-blur lg:hidden print:hidden">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <BrandLogo href="/dashboard" markClassName="h-7 w-7" textClassName="text-base" />
           <div className="flex min-w-0 items-center gap-2">
             <LanguageSwitcher locale={locale} labels={languageLabels} />
@@ -79,8 +79,8 @@ export function AppShell({
         </div>
       </header>
 
-      <main className="lg:pl-64 print:p-0">
-        <div className="mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-8 lg:px-8 print:max-w-none print:p-0">{children}</div>
+      <main className="min-w-0 lg:pl-64 print:p-0">
+        <div className="mx-auto max-w-6xl min-w-0 px-4 pb-24 pt-5 sm:px-6 sm:py-8 lg:px-8 print:max-w-none print:p-0">{children}</div>
       </main>
     </div>
   );
