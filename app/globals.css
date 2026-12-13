@@ -638,6 +638,11 @@ kbd {
     background: #ffffff;
   }
 
+  .experience-tools,
+  .command-palette {
+    display: none;
+  }
+
   .print-page {
     width: 100%;
     min-height: auto;
