@@ -181,7 +181,7 @@ function PaidPlanCard({
       <ul className="mt-4 space-y-2 text-sm text-zinc-700">
         {features.map((feature) => (
           <li key={feature} className="flex gap-2">
-            <span className="text-emerald-600">Incluido</span>
+            <span className="text-emerald-700">Incluido</span>
             <span>{feature}</span>
           </li>
         ))}

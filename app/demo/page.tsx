@@ -30,7 +30,7 @@ export default async function DemoPage() {
           {copy.nav.map((item, index) => (
             <a
               key={item}
-              href={index === 0 ? "#dashboard" : `#${index}`}
+              href={["#dashboard", "#quick-actions", "#recent-invoices"][index]}
               className={`block rounded-md px-3 py-2 text-sm font-medium transition ${index === 0 ? "bg-blue-50 text-blue-700" : "text-zinc-700 hover:bg-zinc-100 hover:text-zinc-950"}`}
             >
               {item}
@@ -49,7 +49,7 @@ export default async function DemoPage() {
         </div>
         <nav tabIndex={0} className="mt-3 flex gap-2 overflow-x-auto pb-1" aria-label={copy.demoNavigation}>
           {copy.nav.slice(0, 4).map((item, index) => (
-            <a key={item} href={index === 0 ? "#dashboard" : `#${index}`} className="shrink-0 rounded-md border border-zinc-200 bg-white px-3 py-2 text-xs font-medium">
+            <a key={item} href={["#dashboard", "#quick-actions", "#recent-invoices"][index]} className="shrink-0 rounded-md border border-zinc-200 bg-white px-3 py-2 text-xs font-medium">
               {item}
             </a>
           ))}
@@ -79,7 +79,7 @@ export default async function DemoPage() {
             <DemoMetric label={copy.budgets} value="31" hint={copy.proPlan} />
           </section>
 
-          <section>
+          <section id="quick-actions" className="scroll-mt-32">
             <h2 className="text-lg font-semibold">{copy.quickActions}</h2>
             <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {copy.actions.map((action, index) => (
@@ -96,7 +96,7 @@ export default async function DemoPage() {
             </div>
           </section>
 
-          <section className="overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm">
+          <section id="recent-invoices" className="scroll-mt-32 overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm">
             <div className="flex items-center justify-between border-b border-zinc-200 px-5 py-4">
               <h2 className="font-semibold">{copy.recentInvoices}</h2>
               <span className="text-xs text-zinc-500">{copy.exampleData}</span>
@@ -150,7 +150,7 @@ function DemoMetric({ label, value, hint, progress }: { label: string; value: st
 const es = {
   readOnly: "Demo · solo lectura",
   demoNavigation: "Navegación de demostración",
-  nav: ["Dashboard", "Clientes", "Facturas", "Presupuestos", "Gastos", "Empresa"],
+  nav: ["Dashboard", "Accesos rápidos", "Facturas recientes"],
   leaveDemo: "Salir de la demo",
   previewTitle: "Estás viendo una demostración segura",
   previewDescription: "Puedes explorar el aspecto del panel sin cuenta. Los controles de edición están desactivados y no se consulta información real.",
@@ -178,7 +178,7 @@ const es = {
 const en = {
   readOnly: "Demo · read only",
   demoNavigation: "Demo navigation",
-  nav: ["Dashboard", "Clients", "Invoices", "Quotes", "Expenses", "Company"],
+  nav: ["Dashboard", "Quick actions", "Recent invoices"],
   leaveDemo: "Exit demo",
   previewTitle: "You are viewing a safe demonstration",
   previewDescription: "Explore the dashboard without an account. Editing controls are disabled and no real information is queried.",

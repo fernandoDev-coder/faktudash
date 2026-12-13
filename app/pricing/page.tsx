@@ -128,7 +128,7 @@ export default async function PricingPage() {
           <div className="border-b border-zinc-200 px-5 py-4">
             <h2 className="font-semibold">{t.pricing.comparison}</h2>
           </div>
-          <div className="hidden overflow-x-auto sm:block">
+          <div tabIndex={0} role="region" aria-label={t.pricing.comparison} className="table-scroll hidden sm:block">
             <div className="min-w-[680px] divide-y divide-zinc-100">
               <div className="grid grid-cols-4 gap-3 bg-zinc-50 px-5 py-3 text-sm font-semibold text-zinc-900">
                 <p>{t.pricing.featureColumn}</p>
