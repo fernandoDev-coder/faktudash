@@ -9,6 +9,8 @@ export function InvoiceLogo({ src, reserveSpace = false }: { src?: string | null
     <img
       src={src}
       alt="Logo de empresa"
+      width={224}
+      height={80}
       className="mb-5 h-20 max-w-56 object-contain object-left"
     />
   );

@@ -18,7 +18,7 @@ export function sessionCookies(store: CookieStore, remember?: boolean) {
         ({ name, value }) => name === SESSION_PREFERENCE_COOKIE && value === "1",
       );
       const writes = cookies.map(({ name, value, options }) => {
-        const nextOptions = { ...options };
+        const nextOptions = { ...options, secure: process.env.NODE_ENV === "production" || options.secure };
         // Deletions must keep their expiry, even for a session-only login.
         if (!value) {
           nextOptions.maxAge = 0;

@@ -143,16 +143,16 @@ export default async function BudgetsPage({
         </div>
       )}
 
-      <div className="hidden overflow-hidden rounded-md border border-zinc-200 bg-white sm:block">
+      <div tabIndex={0} role="region" aria-label={t.pages.budgets.title} className="table-scroll hidden rounded-md border border-zinc-200 bg-white sm:block">
         <table className="min-w-full divide-y divide-zinc-200">
           <thead className="bg-zinc-50 text-left text-xs font-semibold uppercase tracking-wide text-zinc-500">
             <tr>
-              <th className="px-4 py-3">{t.common.number}</th>
-              <th className="px-4 py-3">{t.common.client}</th>
-              <th className="px-4 py-3">{t.common.period}</th>
-              <th className="px-4 py-3">{t.common.total}</th>
-              <th className="px-4 py-3">{t.common.status}</th>
-              <th className="px-4 py-3 text-right">{t.common.actions}</th>
+              <th scope="col" className="px-4 py-3">{t.common.number}</th>
+              <th scope="col" className="px-4 py-3">{t.common.client}</th>
+              <th scope="col" className="px-4 py-3">{t.common.period}</th>
+              <th scope="col" className="px-4 py-3">{t.common.total}</th>
+              <th scope="col" className="px-4 py-3">{t.common.status}</th>
+              <th scope="col" className="px-4 py-3 text-right">{t.common.actions}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-zinc-100">

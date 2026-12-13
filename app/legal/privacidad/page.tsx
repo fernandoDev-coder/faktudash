@@ -1,5 +1,12 @@
+import type { Metadata } from "next";
 import { LegalPage, LegalSection } from "@/components/legal-page";
 import { contactEmails } from "@/lib/beta-config";
+
+export const metadata: Metadata = {
+  title: "Política de privacidad",
+  description: "Información sobre el tratamiento de datos en FaktuDash.",
+  alternates: { canonical: "/legal/privacidad" },
+};
 
 export default function PrivacyPage() {
   return (

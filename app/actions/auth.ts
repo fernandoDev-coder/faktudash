@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { syncCurrentUserAccess } from "@/lib/profiles";
 import { validatePassword } from "@/lib/password";
+import { getSiteUrl } from "@/lib/site-url";
 
 function authRedirect(path: string, message: string, params?: Record<string, string | null | undefined>): never {
   const searchParams = new URLSearchParams({ message });
@@ -57,6 +58,9 @@ async function getBaseUrl() {
   if (configuredSiteUrl) {
     return configuredSiteUrl.replace(/\/$/, "");
   }
+
+  // Never derive production email destinations from client-supplied forwarding headers.
+  if (process.env.NODE_ENV === "production") return getSiteUrl().origin;
 
   const headerList = await headers();
   const host = headerList.get("x-forwarded-host") ?? headerList.get("host");

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type NavItem = { href: string; label: string };
 
@@ -21,11 +21,25 @@ export function MobileNavigation({
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const dismiss = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", dismiss);
+    return () => window.removeEventListener("keydown", dismiss);
+  }, [open]);
 
   return (
     <div className="lg:hidden print:hidden">
       <button
         type="button"
+        ref={triggerRef}
         className="mobile-menu-trigger"
         aria-expanded={open}
         aria-controls="mobile-navigation"
@@ -39,7 +53,7 @@ export function MobileNavigation({
 
       {open ? (
         <>
-          <button className="mobile-nav-backdrop" type="button" aria-label={closeLabel} onClick={() => setOpen(false)} />
+          <button className="mobile-nav-backdrop" type="button" tabIndex={-1} aria-label={closeLabel} onClick={() => setOpen(false)} />
           <nav id="mobile-navigation" className="mobile-nav-panel" aria-label={menuLabel}>
             {items.map((item) => {
               const active = pathname === item.href || (item.href !== "/dashboard" && pathname.startsWith(`${item.href}/`));

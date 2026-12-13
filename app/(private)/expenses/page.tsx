@@ -58,7 +58,7 @@ export default async function ExpensesPage({
 
       <Message text={params.message} />
 
-      <section className="grid gap-4 lg:grid-cols-[360px_1fr]">
+      <section className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
         <form action={createExpenseDocumentAction} className="rounded-lg border border-zinc-200 bg-white p-5 shadow-sm">
           <div className="space-y-4">
             <Field label={labels.supplier} name="supplier_name" required />
@@ -89,7 +89,7 @@ export default async function ExpensesPage({
           <button className={buttonClass({ variant: "primary", size: "full", className: "mt-5" })}>{labels.upload}</button>
         </form>
 
-        <section className="space-y-4">
+        <section className="min-w-0 space-y-4">
           <form className="grid gap-3 rounded-lg border border-zinc-200 bg-white p-4 shadow-sm sm:grid-cols-[1fr_1fr_auto]">
             <label>
               <span className="text-sm font-medium text-zinc-800">{labels.year}</span>
@@ -122,7 +122,7 @@ export default async function ExpensesPage({
           </form>
 
           <div className="overflow-hidden rounded-lg border border-zinc-200 bg-white shadow-sm">
-            <div className="hidden overflow-x-auto md:block">
+            <div tabIndex={0} role="region" aria-label={labels.title} className="table-scroll hidden md:block">
               <table className="min-w-full divide-y divide-zinc-200 text-sm">
                 <thead className="bg-zinc-50 text-left text-xs font-semibold uppercase tracking-wide text-zinc-500">
                   <tr>

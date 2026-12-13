@@ -165,7 +165,7 @@ export function CreateMonthForm({
         </label>
       </div>
 
-      <div className="rounded-md border border-zinc-200 bg-white sm:overflow-hidden">
+      <div tabIndex={0} role="region" aria-label={labels.previewTitle} className="table-scroll rounded-md border border-zinc-200 bg-white">
         <table className="block min-w-full divide-y divide-zinc-200 sm:table">
           <thead className="hidden bg-zinc-50 text-left text-xs font-semibold uppercase tracking-wide text-zinc-500 sm:table-header-group">
             <tr>
@@ -183,6 +183,7 @@ export function CreateMonthForm({
                   <label className="flex items-start gap-3 sm:block">
                     <input
                       type="checkbox"
+                      aria-label={`${labels.include}: ${community.name}`}
                       name="include"
                       value={community.id}
                       checked={selected.has(community.id)}
@@ -209,6 +210,7 @@ export function CreateMonthForm({
                   <textarea
                     key={`${community.id}-${month}-${year}`}
                     name={`subject_${community.id}`}
+                    aria-label={`${labels.concept}: ${community.name}`}
                     defaultValue={community.default_subject ?? `${labels.monthlyService} ${months[month - 1]} ${year}`}
                     rows={3}
                     className="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm leading-6"
@@ -218,6 +220,7 @@ export function CreateMonthForm({
                   <span className="mb-1 block text-sm font-medium text-zinc-800 sm:hidden">{labels.base}</span>
                   <input
                     name={`amount_${community.id}`}
+                    aria-label={`${labels.base}: ${community.name}`}
                     type="text"
                     inputMode="decimal"
                     defaultValue="0"
@@ -229,6 +232,7 @@ export function CreateMonthForm({
                   <span className="mb-1 block text-sm font-medium text-zinc-800 sm:hidden">{labels.vat}</span>
                   <input
                     name={`vat_${community.id}`}
+                    aria-label={`${labels.vat}: ${community.name}`}
                     type="text"
                     inputMode="decimal"
                     defaultValue={community.default_vat ?? 21}

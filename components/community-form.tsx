@@ -28,6 +28,7 @@ type CommunityFormLabels = {
 };
 
 type CommunityFormProps = {
+  ownerId: string;
   action: (formData: FormData) => Promise<void>;
   community?: Community;
   labels?: Readonly<CommunityFormLabels>;
@@ -56,11 +57,11 @@ const defaultLabels: CommunityFormLabels = {
   postalApply: "Usar",
 };
 
-export function CommunityForm({ action, community, labels = defaultLabels, autosaveLabels }: CommunityFormProps) {
+export function CommunityForm({ ownerId, action, community, labels = defaultLabels, autosaveLabels }: CommunityFormProps) {
   return (
     <AutosaveForm
       action={action}
-      storageKey={`faktudash-client-${community?.id ?? "new"}`}
+      storageKey={`faktudash-${ownerId}-client-${community?.id ?? "new"}`}
       savedLabel={autosaveLabels?.saved}
       restoredLabel={autosaveLabels?.restored}
       className="space-y-6"

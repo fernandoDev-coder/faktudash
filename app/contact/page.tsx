@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { BrandLogo } from "@/components/brand-logo";
 import { buttonClass } from "@/components/button-styles";
@@ -9,6 +10,12 @@ import { contactEmails } from "@/lib/beta-config";
 import { getDictionary, getLocale } from "@/lib/i18n";
 import { getAbsoluteUrl } from "@/lib/site-url";
 
+export const metadata: Metadata = {
+  title: "Contacto",
+  description: "Contacta con FaktuDash para consultas sobre la beta y la gestión de tu cuenta.",
+  alternates: { canonical: "/contact" },
+};
+
 export default async function ContactPage() {
   const locale = await getLocale();
   const t = getDictionary(locale);
@@ -16,7 +23,7 @@ export default async function ContactPage() {
   const languageLabels = { language: t.common.language, es: t.common.spanish, en: t.common.english };
 
   return (
-    <main className="flex min-h-screen flex-col bg-zinc-50 text-zinc-950">
+    <main id="main-content" tabIndex={-1} className="flex min-h-screen flex-col bg-zinc-50 text-zinc-950">
       <section className="mx-auto w-full max-w-6xl flex-1 px-4 py-5 sm:px-6 sm:py-8 lg:px-8">
         <header className="flex flex-wrap items-center justify-between gap-3">
           <BrandLogo href="/" />

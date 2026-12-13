@@ -55,7 +55,7 @@ export default async function EditInvoicePage({
       </div>
       <Message text={message} />
       <section className="rounded-lg border border-zinc-200 bg-white p-4 shadow-sm sm:p-6">
-        <InvoiceForm
+        <InvoiceForm ownerId={user.id}
           action={updateInvoiceAction}
           communities={communities ?? []}
           documentType="invoice"

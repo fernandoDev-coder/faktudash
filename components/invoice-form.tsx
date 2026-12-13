@@ -32,6 +32,7 @@ type DocumentFormLabels = {
 };
 
 type InvoiceFormProps = {
+  ownerId: string;
   action: (formData: FormData) => Promise<void>;
   communities: Community[];
   documentType: DocumentType;
@@ -82,6 +83,7 @@ const defaultStatusLabels: Record<InvoiceStatus, string> = {
 };
 
 export function InvoiceForm({
+  ownerId,
   action,
   communities,
   documentType,
@@ -176,7 +178,17 @@ export function InvoiceForm({
   return (
     <AutosaveForm
       action={action}
-      storageKey={`faktudash-${documentType}-${invoice?.id ?? "new"}`}
+      storageKey={`faktudash-${ownerId}-${documentType}-${invoice?.id ?? "new"}`}
+      onRestore={(entries) => {
+        const client = entries.find(([name]) => name === "community_id")?.[1];
+        if (client && communities.some((community) => community.id === client)) setCommunityId(client);
+        const descriptions = entries.filter(([name]) => name === "draft_item_description");
+        if (descriptions.length) setLineItems(descriptions.map(([, description, position]) => ({
+          description,
+          amount: entries.find(([name, , index]) => name === "draft_item_amount" && index === position)?.[1] ?? "0",
+          vat_rate: entries.find(([name, , index]) => name === "draft_item_vat" && index === position)?.[1] ?? "21",
+        })));
+      }}
       savedLabel={autosaveLabels?.saved}
       restoredLabel={autosaveLabels?.restored}
       className="space-y-6"
@@ -193,6 +205,7 @@ export function InvoiceForm({
           <span className="text-sm font-medium text-zinc-800">{labels.client}</span>
           <select
             name="community_id"
+            data-draft-controlled
             required
             value={communityId}
             onChange={(event) => handleCommunityChange(event.target.value)}
@@ -279,6 +292,7 @@ export function InvoiceForm({
                 <span className="text-sm font-medium text-zinc-800">{labels.concept}</span>
                 <textarea
                   name="draft_item_description"
+                  data-draft-controlled
                   required
                   rows={3}
                   value={item.description}
@@ -290,6 +304,7 @@ export function InvoiceForm({
                 <span className="text-sm font-medium text-zinc-800">{labels.base}</span>
                 <input
                   name="draft_item_amount"
+                  data-draft-controlled
                   type="text"
                   inputMode="decimal"
                   required
@@ -303,6 +318,7 @@ export function InvoiceForm({
                 <span className="text-sm font-medium text-zinc-800">{labels.vatPercent}</span>
                 <input
                   name="draft_item_vat"
+                  data-draft-controlled
                   type="text"
                   inputMode="decimal"
                   required

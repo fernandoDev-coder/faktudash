@@ -4,6 +4,20 @@ import { createServerClient } from "@supabase/ssr";
 import { sessionCookies, SESSION_PREFERENCE_COOKIE } from "../lib/supabase/session-cookies.ts";
 import { safeAuthRedirect } from "../lib/supabase/auth-redirect.ts";
 
+test("production auth cookies require HTTPS, including refresh writes", () => {
+  const previous = process.env.NODE_ENV;
+  let actual;
+  try {
+    process.env.NODE_ENV = "production";
+    const adapter = sessionCookies({ getAll: () => [], setAll: (cookies) => { actual = cookies; } });
+    adapter.setAll([{ name: "synthetic-session", value: "synthetic", options: { path: "/", secure: false } }]);
+    assert.equal(actual[0].options.secure, true);
+  } finally {
+    if (previous === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = previous;
+  }
+});
+
 function fixture() {
   const values = new Map();
   const writes = [];

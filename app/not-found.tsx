@@ -22,7 +22,7 @@ export default async function NotFound() {
       };
 
   return (
-    <main className="grid min-h-screen place-items-center overflow-hidden bg-zinc-50 px-4 py-10 text-zinc-950">
+    <main id="main-content" tabIndex={-1} className="grid min-h-screen place-items-center overflow-hidden bg-zinc-50 px-4 py-10 text-zinc-950">
       <section className="relative w-full max-w-2xl rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm sm:p-10">
         <div className="absolute -right-16 -top-20 h-48 w-48 rounded-full bg-blue-100 blur-3xl" aria-hidden="true" />
         <BrandLogo href="/" />

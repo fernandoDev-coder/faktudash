@@ -16,7 +16,7 @@ export default function ErrorPage({
   }, [error]);
 
   return (
-    <main className="grid min-h-screen place-items-center bg-zinc-50 px-4 py-10 text-zinc-950">
+    <main id="main-content" tabIndex={-1} className="grid min-h-screen place-items-center bg-zinc-50 px-4 py-10 text-zinc-950">
       <section className="w-full max-w-lg rounded-xl border border-zinc-200 bg-white p-6 text-center shadow-sm sm:p-8">
         <p className="text-sm font-semibold uppercase tracking-[0.18em] text-red-700">Error</p>
         <h1 className="mt-3 text-2xl font-semibold">No hemos podido cargar esta pantalla</h1>

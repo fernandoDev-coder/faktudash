@@ -20,7 +20,7 @@ export default async function DemoPage() {
   const copy = locale === "es" ? es : en;
 
   return (
-    <main className="min-h-screen bg-zinc-50 text-zinc-950">
+    <main id="main-content" tabIndex={-1} className="min-h-screen bg-zinc-50 text-zinc-950">
       <aside className="fixed inset-y-0 left-0 hidden w-64 border-r border-zinc-200 bg-white px-5 py-6 lg:block">
         <BrandLogo href="/" />
         <span className="mt-5 inline-flex rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700 ring-1 ring-blue-200">
@@ -47,7 +47,7 @@ export default async function DemoPage() {
           <BrandLogo href="/" markClassName="h-7 w-7" textClassName="text-base" />
           <Link href="/" className={buttonClass({ variant: "secondary", size: "sm" })}>{copy.leaveDemo}</Link>
         </div>
-        <nav className="mt-3 flex gap-2 overflow-x-auto pb-1" aria-label={copy.demoNavigation}>
+        <nav tabIndex={0} className="mt-3 flex gap-2 overflow-x-auto pb-1" aria-label={copy.demoNavigation}>
           {copy.nav.slice(0, 4).map((item, index) => (
             <a key={item} href={index === 0 ? "#dashboard" : `#${index}`} className="shrink-0 rounded-md border border-zinc-200 bg-white px-3 py-2 text-xs font-medium">
               {item}

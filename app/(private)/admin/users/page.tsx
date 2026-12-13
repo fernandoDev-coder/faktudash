@@ -103,7 +103,7 @@ export default async function AdminUsersPage() {
           <h2 className="text-lg font-semibold text-zinc-950">{t.users}</h2>
           <p className="mt-1 text-sm text-zinc-500">{t.usersTableDescription}</p>
         </div>
-        <div className="overflow-x-auto">
+        <div tabIndex={0} role="region" aria-label={t.users} className="table-scroll">
           <table className="min-w-[1160px] divide-y divide-zinc-200 text-sm">
             <thead className="bg-zinc-50">
               <tr className="text-left text-zinc-600">

@@ -106,7 +106,7 @@ export function DocumentPrint({
           </div>
         </section>
 
-        <section className="mt-10">
+        <section className="document-lines mt-10" tabIndex={0} aria-label={labels.concept}>
           <table className="w-full table-fixed border-collapse text-sm">
             <colgroup>
               <col className="w-[46%]" />
@@ -116,10 +116,10 @@ export function DocumentPrint({
             </colgroup>
             <thead>
               <tr className="border-b border-zinc-300 text-left">
-                <th className="py-3 pr-6 font-semibold">{labels.concept}</th>
-                <th className="py-3 text-right font-semibold">{labels.base}</th>
-                <th className="py-3 text-right font-semibold">{labels.vat}</th>
-                <th className="py-3 text-right font-semibold">{labels.total}</th>
+                <th scope="col" className="py-3 pr-6 font-semibold">{labels.concept}</th>
+                <th scope="col" className="py-3 text-right font-semibold">{labels.base}</th>
+                <th scope="col" className="py-3 text-right font-semibold">{labels.vat}</th>
+                <th scope="col" className="py-3 text-right font-semibold">{labels.total}</th>
               </tr>
             </thead>
             <tbody>

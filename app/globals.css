@@ -93,8 +93,30 @@ html {
 body {
   background: var(--background);
   color: var(--foreground);
+  overflow-wrap: break-word;
   transition: background-color var(--motion-base) ease, color var(--motion-base) ease;
 }
+
+h1, h2, h3 { text-wrap: balance; }
+html { scroll-padding-block: 5rem 6rem; }
+button, a, input, select, textarea { touch-action: manipulation; }
+th, td { font-variant-numeric: tabular-nums; }
+.invoice-preview > div { border-top: 4px solid #1d4ed8; }
+.home-intro h1 { letter-spacing: -0.035em; }
+
+.skip-link {
+  position: fixed;
+  inset: 0.75rem auto auto 0.75rem;
+  z-index: 100;
+  transform: translateY(-200%);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  padding: 0.75rem 1rem;
+  color: var(--foreground);
+  box-shadow: var(--shadow-soft);
+}
+.skip-link:focus { transform: none; }
+.table-scroll { max-width: 100%; overflow-x: auto; overscroll-behavior-inline: contain; }
 
 ::selection {
   background: color-mix(in srgb, var(--accent) 28%, transparent);
@@ -334,21 +356,24 @@ kbd {
   white-space: nowrap;
 }
 
-.command-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 70;
-  display: grid;
-  place-items: start center;
+.command-palette::backdrop {
   background: rgb(9 9 11 / 0.58);
-  padding: min(18vh, 8rem) 1rem 1rem;
   backdrop-filter: blur(5px);
+  overflow: hidden;
+  overscroll-behavior: contain;
   animation: fade-in var(--motion-fast) ease both;
 }
 
 .command-palette {
-  width: min(38rem, 100%);
-  overflow: hidden;
+  position: fixed;
+  inset: 0;
+  margin: min(18vh, 8rem) auto auto;
+  width: min(38rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0;
+  color: var(--foreground);
   border: 1px solid var(--border);
   border-radius: 1rem;
   background: var(--surface);
@@ -369,7 +394,6 @@ kbd {
   min-height: 2rem;
   border: 0;
   background: transparent !important;
-  outline: none;
   font-size: 1rem;
 }
 
@@ -629,10 +653,19 @@ kbd {
   .experience-tools { bottom: max(0.75rem, env(safe-area-inset-bottom)); right: max(0.75rem, env(safe-area-inset-right)); }
   .tool-fab { width: 2.75rem; height: 2.75rem; }
   .tool-menu kbd, .command-hint { display: none; }
-  .command-backdrop { padding-top: 1rem; }
+  .command-palette { margin-top: 1rem; }
   .command-results { max-height: 45vh; max-height: 45dvh; }
   .mobile-menu-trigger { min-height: 44px; white-space: nowrap; }
   .mobile-nav-panel { max-height: calc(100vh - 7rem); max-height: calc(100dvh - 7rem); overflow-y: auto; overscroll-behavior: contain; }
   .mobile-nav-panel a, .mobile-nav-logout { min-height: 44px; }
   main > section, main > div > section, [data-reveal] { animation: none; }
+}
+
+@media screen and (max-width: 767px) {
+  .print-page { min-height: auto; padding: 1rem; }
+  .print-page > header { flex-direction: column; gap: 1.5rem; }
+  .print-page > header > div:last-child { align-self: stretch; text-align: left; }
+  .print-page :is(h1, p) { overflow-wrap: anywhere; }
+  .print-page .document-lines { overflow-x: auto; }
+  .print-page table { min-width: 36rem; }
 }

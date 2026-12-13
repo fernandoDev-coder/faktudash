@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createAuditLog } from "@/lib/audit";
+import { csvCell } from "@/lib/csv";
 import { canExportInvoices, getProfileForLimits } from "@/lib/plan-limits";
 import { createClient } from "@/lib/supabase/server";
 import { invoiceStatuses, type InvoiceStatus, type InvoiceWithCommunity } from "@/lib/types";
@@ -159,12 +160,6 @@ function toCsv(invoices: InvoiceWithCommunity[]) {
   ]);
 
   return [csvHeaders, ...rows].map((row) => row.map(csvCell).join(",")).join("\r\n");
-}
-
-function csvCell(value: string | number) {
-  const stringValue = String(value ?? "");
-  const safeValue = /^[=+\-@\t]/.test(stringValue) ? `'${stringValue}` : stringValue;
-  return `"${safeValue.replaceAll('"', '""')}"`;
 }
 
 function formatCsvNumber(value: number) {

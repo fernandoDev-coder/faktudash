@@ -1,4 +1,11 @@
+import type { Metadata } from "next";
 import { LegalPage, LegalSection } from "@/components/legal-page";
+
+export const metadata: Metadata = {
+  title: "Política de cookies",
+  description: "Información sobre las cookies técnicas utilizadas por FaktuDash.",
+  alternates: { canonical: "/legal/cookies" },
+};
 
 export default function CookiesPage() {
   return (

@@ -33,10 +33,6 @@ export async function syncCurrentUserAccess(user: User, supabase?: SupabaseClien
   await client.from("profiles").update(publicUpdate).eq("id", user.id);
 }
 
-export function getConfiguredSuperAdminEmails() {
-  return [];
-}
-
 function shouldSyncProfileEmail(user: User, profile: Profile) {
   return profile.email !== (user.email?.trim().toLowerCase() ?? null);
 }
