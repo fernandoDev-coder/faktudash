@@ -1,5 +1,12 @@
+import type { Metadata } from "next";
 import { LegalPage, LegalSection } from "@/components/legal-page";
 import { contactEmails } from "@/lib/beta-config";
+
+export const metadata: Metadata = {
+  title: "Aviso legal",
+  description: "Información sobre el servicio FaktuDash y sus vías de contacto.",
+  alternates: { canonical: "/legal/aviso-legal" },
+};
 
 export default function LegalNoticePage() {
   return (

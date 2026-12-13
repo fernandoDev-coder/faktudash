@@ -240,7 +240,7 @@ function RecentDocuments({
   unnamedClient: string;
 }) {
   return (
-    <section className="rounded-lg border border-zinc-200 bg-white shadow-sm">
+    <section className="min-w-0 rounded-lg border border-zinc-200 bg-white shadow-sm">
       <div className="border-b border-zinc-200 px-5 py-4">
         <h2 className="font-semibold text-zinc-950">{title}</h2>
       </div>
@@ -250,13 +250,13 @@ function RecentDocuments({
             <Link
               key={document.id}
               href={`/${document.document_type === "budget" ? "budgets" : "invoices"}/${document.id}/edit`}
-              className="grid gap-1 px-5 py-4 hover:bg-zinc-50"
+              className="grid min-w-0 gap-1 px-5 py-4 hover:bg-zinc-50"
             >
               <div className="flex items-start justify-between gap-3">
-                <p className="min-w-0 break-words font-medium text-zinc-950">{document.invoice_number}</p>
+                <p className="min-w-0 [overflow-wrap:anywhere] font-medium text-zinc-950">{document.invoice_number}</p>
                 <p className="shrink-0 text-sm font-semibold text-zinc-900">{money(document.total)}</p>
               </div>
-              <p className="text-sm text-zinc-600">{document.communities?.name ?? unnamedClient}</p>
+              <p className="min-w-0 [overflow-wrap:anywhere] text-sm text-zinc-600">{document.communities?.name ?? unnamedClient}</p>
               <p className="text-xs text-zinc-500">
                 {months[document.month - 1]} {document.year}
               </p>

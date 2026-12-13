@@ -42,7 +42,6 @@ export const metadata: Metadata = {
   icons: {
     icon: [
       { url: "/icon.svg", type: "image/svg+xml" },
-      { url: "/favicon.ico", sizes: "any" },
     ],
     apple: "/icon.svg",
   },
@@ -86,6 +85,7 @@ export default async function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
+        <a href="#main-content" className="skip-link print:hidden">{locale === "es" ? "Saltar al contenido" : "Skip to content"}</a>
         {children}
         <ExperienceTools
           labels={{

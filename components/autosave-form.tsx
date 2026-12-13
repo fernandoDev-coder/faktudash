@@ -1,18 +1,18 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { readDraft, type DraftEntry } from "@/lib/form-draft";
 
-type DraftEntry = [string, string, number];
+type Control = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
+function controls(form: HTMLFormElement): Control[] {
+  return Array.from(form.elements).filter((element): element is Control =>
+    (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement || element instanceof HTMLSelectElement)
+    && Boolean(element.name) && !element.disabled
+    && !(element instanceof HTMLInputElement && ["password", "file", "hidden", "submit"].includes(element.type)));
+}
 
-export function AutosaveForm({
-  children,
-  storageKey,
-  savedLabel = "Borrador guardado",
-  restoredLabel = "Borrador recuperado",
-  className = "",
-  action,
-  onSubmit,
-  autoComplete,
+export function AutosaveForm({ children, storageKey, savedLabel = "Borrador guardado",
+  restoredLabel = "Borrador recuperado", className = "", action, onSubmit, autoComplete, onRestore,
 }: {
   children: React.ReactNode;
   storageKey: string;
@@ -22,92 +22,116 @@ export function AutosaveForm({
   action?: (formData: FormData) => Promise<void>;
   onSubmit?: React.FormEventHandler<HTMLFormElement>;
   autoComplete?: React.HTMLInputAutoCompleteAttribute;
+  onRestore?: (entries: DraftEntry[]) => void;
 }) {
   const formRef = useRef<HTMLFormElement>(null);
   const timerRef = useRef<number | null>(null);
+  const frameRef = useRef<number | null>(null);
+  const blockedRef = useRef(false);
   const [status, setStatus] = useState("");
+  const [draft, setDraft] = useState<DraftEntry[] | null>(null);
+  const [english, setEnglish] = useState(false);
 
   useEffect(() => {
-    const rawDraft = window.localStorage.getItem(storageKey);
-    if (!rawDraft || !formRef.current) return;
-    let statusTimer: number | undefined;
-
-    try {
-      const draft = JSON.parse(rawDraft) as DraftEntry[];
-      const controls = Array.from(formRef.current.elements).filter(
-        (element): element is HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement =>
-          element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement || element instanceof HTMLSelectElement,
-      );
-
-      draft.forEach(([name, value, position]) => {
-        const matching = controls.filter((control) => control.name === name);
-        const control = matching[position];
-        if (!control || control instanceof HTMLInputElement && ["password", "file", "hidden"].includes(control.type)) return;
-        if (control instanceof HTMLInputElement && (control.type === "checkbox" || control.type === "radio")) {
-          control.checked = value === "true";
-        } else {
-          control.value = value;
+    const timer = window.setTimeout(() => {
+      const en = document.documentElement.lang === "en";
+      setEnglish(en);
+      try {
+        const raw = window.localStorage.getItem(storageKey);
+        if (!raw) return;
+        const entries = readDraft(raw);
+        if (!entries?.length) {
+          blockedRef.current = true;
+          setStatus(en ? "The saved draft could not be read. Discard it to save another draft."
+            : "No se pudo leer el borrador guardado. Descártalo para guardar otro.");
+          return;
         }
-        control.dispatchEvent(new Event("input", { bubbles: true }));
-        control.dispatchEvent(new Event("change", { bubbles: true }));
-      });
-      statusTimer = window.setTimeout(() => setStatus(restoredLabel), 0);
-    } catch {
-      window.localStorage.removeItem(storageKey);
-    }
-
-    return () => {
-      if (statusTimer) window.clearTimeout(statusTimer);
-    };
-  }, [restoredLabel, storageKey]);
+        // Never overwrite current server data with a stale draft without a user choice.
+        setDraft(entries);
+        setStatus(en ? "A saved draft is available." : "Hay un borrador guardado.");
+      } catch {
+        setStatus(en ? "Draft storage is unavailable. Keep this tab open."
+          : "El almacenamiento de borradores no está disponible. Conserva esta pestaña abierta.");
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [storageKey]);
 
   useEffect(() => () => {
     if (timerRef.current) window.clearTimeout(timerRef.current);
+    if (frameRef.current) window.cancelAnimationFrame(frameRef.current);
   }, []);
 
-  function saveDraft() {
-    if (!formRef.current) return;
-    if (timerRef.current) window.clearTimeout(timerRef.current);
+  function restoreDraft() {
+    if (!draft || !formRef.current) return;
+    onRestore?.(draft);
+    frameRef.current = window.requestAnimationFrame(() => {
+      if (!formRef.current) return;
+      const fields = controls(formRef.current);
+      for (const [name, value, position] of draft) {
+        const field = fields.filter((control) => control.name === name)[position];
+        if (!field || field.hasAttribute("data-draft-controlled")) continue;
+        if (field instanceof HTMLInputElement && ["checkbox", "radio"].includes(field.type)) field.checked = value === "true";
+        else {
+          const prototype = field instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype
+            : field instanceof HTMLSelectElement ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
+          Object.getOwnPropertyDescriptor(prototype, "value")?.set?.call(field, value);
+        }
+        field.dispatchEvent(new Event("input", { bubbles: true }));
+        field.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      setDraft(null);
+      setStatus(restoredLabel);
+    });
+  }
 
-    timerRef.current = window.setTimeout(() => {
+  function saveDraft() {
+    if (timerRef.current) window.clearTimeout(timerRef.current);
+    if (blockedRef.current || draft) return;
+    timerRef.current = window.setTimeout(writeDraft, 450);
+  }
+
+  function writeDraft() {
       if (!formRef.current) return;
       const counts = new Map<string, number>();
-      const entries: DraftEntry[] = [];
-      const controls = Array.from(formRef.current.elements).filter(
-        (element): element is HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement =>
-          element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement || element instanceof HTMLSelectElement,
-      );
-
-      controls.forEach((control) => {
-        if (!control.name || control.disabled) return;
-        if (control instanceof HTMLInputElement && ["password", "file", "hidden", "submit"].includes(control.type)) return;
-        const position = counts.get(control.name) ?? 0;
-        counts.set(control.name, position + 1);
-        const value = control instanceof HTMLInputElement && (control.type === "checkbox" || control.type === "radio")
-          ? String(control.checked)
-          : control.value;
-        entries.push([control.name, value, position]);
+      const entries: DraftEntry[] = controls(formRef.current).map((field) => {
+        const position = counts.get(field.name) ?? 0;
+        counts.set(field.name, position + 1);
+        const value = field instanceof HTMLInputElement && ["checkbox", "radio"].includes(field.type)
+          ? String(field.checked) : field.value;
+        return [field.name, value, position];
       });
-
-      window.localStorage.setItem(storageKey, JSON.stringify(entries));
-      setStatus(savedLabel);
-    }, 450);
+      try {
+        window.localStorage.setItem(storageKey, JSON.stringify(entries));
+        setStatus(savedLabel);
+      } catch {
+        setStatus(english ? "This browser could not save the draft. Keep this tab open."
+          : "No se pudo guardar el borrador en este navegador. Conserva esta pestaña abierta.");
+      }
   }
 
   return (
-    <form
-      ref={formRef}
-      action={action}
-      onSubmit={(event) => {
-        window.localStorage.removeItem(storageKey);
-        onSubmit?.(event);
-      }}
-      onInput={saveDraft}
-      onChange={saveDraft}
-      autoComplete={autoComplete}
-      className={className}
-    >
-      <p className="autosave-status" aria-live="polite">{status}</p>
+    <form ref={formRef} action={action} onSubmit={(event) => {
+      // Keep the recovery copy through server validation failures and mail-client handoffs.
+      if (timerRef.current) window.clearTimeout(timerRef.current);
+      if (!blockedRef.current && !draft) writeDraft();
+      onSubmit?.(event);
+    }} onInput={saveDraft} onChange={saveDraft} autoComplete={autoComplete} className={className}>
+      <div className="flex flex-wrap items-center gap-3">
+        <p className="autosave-status" aria-live="polite">{status}</p>
+        {draft ? <button type="button" className="min-h-11 text-xs font-medium underline" onClick={restoreDraft}>
+          {english ? "Restore draft" : "Recuperar borrador"}
+        </button> : null}
+        {status ? <button type="button" className="min-h-11 text-xs underline" onClick={() => {
+          try {
+            if (timerRef.current) window.clearTimeout(timerRef.current);
+            window.localStorage.removeItem(storageKey);
+            blockedRef.current = false;
+            setDraft(null);
+            setStatus("");
+          } catch { /* Leave the recovery copy and all current input intact. */ }
+        }}>{english ? "Discard saved draft" : "Descartar borrador guardado"}</button> : null}
+      </div>
       {children}
     </form>
   );

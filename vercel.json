@@ -1,0 +1,5 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "installCommand": "node --test tests/postcss-config.test.mjs && npm ci --ignore-scripts",
+  "buildCommand": "npm run build:clean"
+}

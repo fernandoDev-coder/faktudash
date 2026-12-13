@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { updateSession } from "@/lib/supabase/proxy";
+import { shouldUpgradeInsecureRequests } from "@/lib/csp";
 
 export async function proxy(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
@@ -23,7 +24,7 @@ export async function proxy(request: NextRequest) {
     ["font-src", "'self'", "data:"],
     ["connect-src", "'self'", "https://*.supabase.co", "wss://*.supabase.co", "https://api.stripe.com"],
     ["frame-src", "https://js.stripe.com", "https://hooks.stripe.com"],
-    ["upgrade-insecure-requests"],
+    ...(shouldUpgradeInsecureRequests(request.nextUrl) ? [["upgrade-insecure-requests"]] : []),
   ]
     .map((directive) => directive.join(" "))
     .join("; ")

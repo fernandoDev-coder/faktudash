@@ -1,5 +1,12 @@
+import type { Metadata } from "next";
 import { LegalPage, LegalSection } from "@/components/legal-page";
 import { contactEmails } from "@/lib/beta-config";
+
+export const metadata: Metadata = {
+  title: "Términos de uso",
+  description: "Condiciones de uso de FaktuDash durante su fase beta.",
+  alternates: { canonical: "/legal/terminos" },
+};
 
 export default function TermsPage() {
   return (

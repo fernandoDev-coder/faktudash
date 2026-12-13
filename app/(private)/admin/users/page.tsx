@@ -103,7 +103,7 @@ export default async function AdminUsersPage() {
           <h2 className="text-lg font-semibold text-zinc-950">{t.users}</h2>
           <p className="mt-1 text-sm text-zinc-500">{t.usersTableDescription}</p>
         </div>
-        <div className="overflow-x-auto">
+        <div tabIndex={0} role="region" aria-label={t.users} className="table-scroll">
           <table className="min-w-[1160px] divide-y divide-zinc-200 text-sm">
             <thead className="bg-zinc-50">
               <tr className="text-left text-zinc-600">
@@ -123,7 +123,7 @@ export default async function AdminUsersPage() {
                 <tr key={user.id} className="align-top">
                   <td className="max-w-[260px] px-4 py-3 text-zinc-900">
                     <p className="truncate font-medium">{user.email ?? t.noEmail}</p>
-                    <p className="mt-1 font-mono text-xs text-zinc-400">{user.id}</p>
+                    <p className="mt-1 font-mono text-xs text-zinc-500">{user.id}</p>
                   </td>
                   <td className="px-4 py-3 text-zinc-700">{user.full_name ?? "-"}</td>
                   <td className="px-4 py-3 text-zinc-700">{user.role}</td>

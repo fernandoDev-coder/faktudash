@@ -102,11 +102,11 @@ export default async function BudgetsPage({
       {budgets.length ? (
         <div className="grid gap-3 sm:hidden">
           {budgets.map((budget) => (
-            <article key={budget.id} className="rounded-lg border border-zinc-200 bg-white p-4 shadow-sm">
+            <article key={budget.id} className="min-w-0 rounded-lg border border-zinc-200 bg-white p-4 shadow-sm">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <h2 className="break-words text-base font-semibold text-zinc-950">{budget.invoice_number}</h2>
-                  <p className="mt-1 break-words text-sm text-zinc-700">{budget.communities?.name ?? "-"}</p>
+                  <h2 className="[overflow-wrap:anywhere] text-base font-semibold text-zinc-950">{budget.invoice_number}</h2>
+                  <p className="mt-1 [overflow-wrap:anywhere] text-sm text-zinc-700">{budget.communities?.name ?? "-"}</p>
                   <p className="mt-1 text-xs text-zinc-500">
                     {t.months[budget.month - 1]} {budget.year}
                   </p>
@@ -143,16 +143,16 @@ export default async function BudgetsPage({
         </div>
       )}
 
-      <div className="hidden overflow-hidden rounded-md border border-zinc-200 bg-white sm:block">
+      <div tabIndex={0} role="region" aria-label={t.pages.budgets.title} className="table-scroll hidden rounded-md border border-zinc-200 bg-white sm:block">
         <table className="min-w-full divide-y divide-zinc-200">
           <thead className="bg-zinc-50 text-left text-xs font-semibold uppercase tracking-wide text-zinc-500">
             <tr>
-              <th className="px-4 py-3">{t.common.number}</th>
-              <th className="px-4 py-3">{t.common.client}</th>
-              <th className="px-4 py-3">{t.common.period}</th>
-              <th className="px-4 py-3">{t.common.total}</th>
-              <th className="px-4 py-3">{t.common.status}</th>
-              <th className="px-4 py-3 text-right">{t.common.actions}</th>
+              <th scope="col" className="px-4 py-3">{t.common.number}</th>
+              <th scope="col" className="px-4 py-3">{t.common.client}</th>
+              <th scope="col" className="px-4 py-3">{t.common.period}</th>
+              <th scope="col" className="px-4 py-3">{t.common.total}</th>
+              <th scope="col" className="px-4 py-3">{t.common.status}</th>
+              <th scope="col" className="px-4 py-3 text-right">{t.common.actions}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-zinc-100">

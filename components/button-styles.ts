@@ -16,7 +16,7 @@ const variants: Record<ButtonVariant, string> = {
   primary: "border-blue-700 bg-blue-700 text-white hover:bg-blue-800 focus:ring-blue-500",
   secondary: "border-zinc-300 bg-white text-zinc-800 hover:bg-zinc-100 focus:ring-zinc-400",
   success: "border-emerald-700 bg-emerald-700 text-white hover:bg-emerald-800 focus:ring-emerald-500",
-  warning: "border-amber-600 bg-amber-500 text-white hover:bg-amber-600 focus:ring-amber-400",
+  warning: "border-amber-600 bg-amber-500 text-amber-950 hover:bg-amber-400 focus:ring-amber-400",
   danger: "border-red-700 bg-red-700 text-white hover:bg-red-800 focus:ring-red-500",
   print: "border-indigo-700 bg-indigo-700 text-white hover:bg-indigo-800 focus:ring-indigo-500",
   ghost: "border-transparent bg-transparent text-zinc-700 hover:bg-zinc-100 focus:ring-zinc-400",

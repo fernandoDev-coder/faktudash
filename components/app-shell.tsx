@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { NavLink } from "@/components/nav-link";
 import { logoutAction } from "@/app/actions/auth";
 import { BrandLogo } from "@/components/brand-logo";
 import { buttonClass } from "@/components/button-styles";
@@ -39,23 +39,22 @@ export function AppShell({
 
   return (
     <div className="min-h-screen bg-zinc-50 text-zinc-950">
-      <aside className="fixed inset-y-0 left-0 hidden w-64 border-r border-zinc-200 bg-white px-5 py-6 lg:block print:hidden">
+      <aside className="fixed inset-y-0 left-0 hidden w-64 overflow-y-auto border-r border-zinc-200 bg-white px-5 pb-36 pt-6 lg:block print:hidden">
         <BrandLogo href="/dashboard" />
         <div className="mt-5">
           <LanguageSwitcher locale={locale} labels={languageLabels} />
         </div>
-        <nav className="mt-8 space-y-1">
+        <nav aria-label={t.experience.navigation} className="mt-8 space-y-1">
           {visibleNavItems.map((item) => (
-            <Link
+            <NavLink
               key={item.href}
               href={item.href}
-              className="block rounded-md px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100 hover:text-zinc-950"
             >
               {t.nav[item.key]}
-            </Link>
+            </NavLink>
           ))}
         </nav>
-        <div className="absolute bottom-6 left-5 right-5">
+        <div className="fixed bottom-0 left-0 w-64 border-t border-zinc-200 bg-white p-5">
           <p className="truncate text-xs text-zinc-500">{email}</p>
           <form action={logoutAction} className="mt-3">
             <button className={buttonClass({ variant: "secondary", size: "full" })}>{t.nav.logout}</button>
@@ -64,7 +63,7 @@ export function AppShell({
       </aside>
 
       <header className="sticky top-0 z-20 border-b border-zinc-200 bg-white/95 px-4 py-3 backdrop-blur lg:hidden print:hidden">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <BrandLogo href="/dashboard" markClassName="h-7 w-7" textClassName="text-base" />
           <div className="flex min-w-0 items-center gap-2">
             <LanguageSwitcher locale={locale} labels={languageLabels} />
@@ -79,8 +78,8 @@ export function AppShell({
         </div>
       </header>
 
-      <main className="lg:pl-64 print:p-0">
-        <div className="mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-8 lg:px-8 print:max-w-none print:p-0">{children}</div>
+      <main id="main-content" tabIndex={-1} className="min-w-0 lg:pl-64 print:p-0">
+        <div className="mx-auto max-w-6xl min-w-0 px-4 pb-24 pt-5 sm:px-6 sm:py-8 lg:px-8 print:max-w-none print:p-0">{children}</div>
       </main>
     </div>
   );
