@@ -620,3 +620,19 @@ kbd {
     box-shadow: none;
   }
 }
+
+/* Small-screen usability: keep documents and print layouts unchanged. */
+@media screen and (max-width: 639px) {
+  html { scrollbar-gutter: auto; }
+  .field-control, input:not([type="hidden"]), select, textarea { font-size: 16px; }
+  .hero-slide-in-left, .hero-slide-in-right { animation: none; opacity: 1; transform: none; will-change: auto; }
+  .experience-tools { bottom: max(0.75rem, env(safe-area-inset-bottom)); right: max(0.75rem, env(safe-area-inset-right)); }
+  .tool-fab { width: 2.75rem; height: 2.75rem; }
+  .tool-menu kbd, .command-hint { display: none; }
+  .command-backdrop { padding-top: 1rem; }
+  .command-results { max-height: 45vh; max-height: 45dvh; }
+  .mobile-menu-trigger { min-height: 44px; white-space: nowrap; }
+  .mobile-nav-panel { max-height: calc(100vh - 7rem); max-height: calc(100dvh - 7rem); overflow-y: auto; overscroll-behavior: contain; }
+  .mobile-nav-panel a, .mobile-nav-logout { min-height: 44px; }
+  main > section, main > div > section, [data-reveal] { animation: none; }
+}
