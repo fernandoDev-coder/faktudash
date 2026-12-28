@@ -23,7 +23,7 @@ export async function LegalPage({
             {es ? "Volver" : "Back"}
           </Link>
         </header>
-        <article className="mt-10 rounded-lg border border-zinc-200 bg-white p-5 sm:p-8">
+        <article className="mt-10 rounded-lg border border-zinc-200 bg-app-surface p-5 sm:p-8">
           <p className="text-sm font-semibold uppercase tracking-[0.18em] text-blue-700">Legal</p>
           <h1 className="mt-3 text-3xl font-semibold">{title}</h1>
           <p className="mt-2 text-sm text-zinc-500">{es ? "Última actualización" : "Last updated"}: {updatedAt}</p>

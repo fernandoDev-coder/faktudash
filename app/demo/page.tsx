@@ -39,7 +39,7 @@ export default async function DemoPage() {
           <a className="py-2 hover:underline" href="#recent-invoices">{recent}</a>
         </nav>
       </div>
-      <div className="border-t-4 border-blue-700 bg-white px-4 py-5 sm:p-8">
+      <div className="border-t-4 border-blue-700 bg-app-surface px-4 py-5 sm:p-8">
         <SampleInvoice labels={t.forms.document} concept={t.home.conceptValue} reset={es ? "Restablecer ejemplo" : "Reset example"} />
       </div>
       <p className="mt-5 text-sm">

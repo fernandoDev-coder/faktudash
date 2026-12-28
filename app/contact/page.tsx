@@ -46,7 +46,7 @@ export default async function ContactPage() {
             </div>
           </div>
 
-          <section className="rounded-xl border border-zinc-200 bg-white p-5 sm:p-7" aria-labelledby="contact-form-title">
+          <section className="rounded-xl border border-zinc-200 bg-app-surface p-5 sm:p-7" aria-labelledby="contact-form-title">
             <h2 id="contact-form-title" className="text-xl font-semibold">{copy.formTitle}</h2>
             <p className="mt-2 text-sm leading-6 text-zinc-600">{copy.formHelp}</p>
             <div className="mt-6">

@@ -16,6 +16,8 @@ try {
     for (const theme of ["light", "dark"]) {
       const context = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: theme, reducedMotion: "reduce" });
       await context.addCookies([{ name: "faktudash_locale", value: locale, url: base }]);
+      // Dark mode follows an explicit saved choice, even when the OS is dark.
+      if (theme === "dark") await context.addInitScript(() => localStorage.setItem("faktudash-theme", "dark"));
       const page = await context.newPage();
       const errors = [];
       page.on("pageerror", (error) => errors.push(error.name));

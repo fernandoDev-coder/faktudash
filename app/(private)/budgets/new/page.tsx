@@ -36,7 +36,7 @@ export default async function NewBudgetPage({
       </div>
       <Message text={message} />
       {communities?.length ? (
-        <section className="rounded-lg border border-zinc-200 bg-white p-4 shadow-sm sm:p-6">
+        <section className="rounded-lg border border-zinc-200 bg-app-surface p-4 shadow-sm sm:p-6">
           <InvoiceForm ownerId={user.id}
             action={createBudgetAction}
             communities={communities}
@@ -53,7 +53,7 @@ export default async function NewBudgetPage({
           />
         </section>
       ) : (
-        <div className="rounded-md border border-zinc-200 bg-white p-5 text-center sm:p-8">
+        <div className="rounded-md border border-zinc-200 bg-app-surface p-5 text-center sm:p-8">
           <p className="text-sm text-zinc-600">{t.pages.budgets.noClient}</p>
           <Link href="/clients/new" className={buttonClass({ variant: "primary", size: "full", className: "mt-4 sm:w-auto" })}>
             {t.pages.budgets.newClient}

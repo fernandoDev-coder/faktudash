@@ -7,7 +7,7 @@ export function PageSkeleton({ compact = false, asMain = true }: { compact?: boo
       <div className="skeleton mt-3 h-5 w-full max-w-2xl" />
       <div className={`mt-8 grid gap-4 ${compact ? "sm:grid-cols-2" : "md:grid-cols-3"}`}>
         {Array.from({ length: compact ? 2 : 6 }, (_, index) => (
-          <div key={index} className="rounded-xl border border-zinc-200 bg-white p-5">
+          <div key={index} className="rounded-xl border border-zinc-200 bg-app-surface p-5">
             <div className="skeleton h-5 w-2/3" />
             <div className="skeleton mt-4 h-4 w-full" />
             <div className="skeleton mt-2 h-4 w-4/5" />

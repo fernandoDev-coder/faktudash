@@ -63,11 +63,7 @@ export function ExperienceTools({ labels }: { labels: ExperienceLabels }) {
   useEffect(() => {
     let saved: string | null = null;
     try { saved = window.localStorage.getItem(THEME_KEY); } catch { /* Storage may be blocked by browser privacy settings. */ }
-    const nextTheme: Theme = saved === "dark" || saved === "light"
-      ? saved
-      : window.matchMedia("(prefers-color-scheme: dark)").matches
-        ? "dark"
-        : "light";
+    const nextTheme: Theme = saved === "dark" ? "dark" : "light";
 
     document.documentElement.dataset.theme = nextTheme;
     document.documentElement.style.colorScheme = nextTheme;

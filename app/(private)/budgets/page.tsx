@@ -148,7 +148,7 @@ export default async function BudgetsPage({
           ))}
         </div>
       ) : (
-        <div className="rounded-lg border border-zinc-200 bg-white px-4 py-10 text-center text-sm text-zinc-500 sm:hidden">
+        <div className="rounded-lg border border-zinc-200 bg-app-surface px-4 py-10 text-center text-sm text-zinc-500 sm:hidden">
           {t.pages.budgets.empty}
         </div>
       )}

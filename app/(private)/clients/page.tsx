@@ -38,7 +38,7 @@ export default async function ClientsPage({
           aria-label={t.pages.clients.searchPlaceholder}
           defaultValue={q ?? ""}
           placeholder={t.pages.clients.searchPlaceholder}
-          className="min-h-11 flex-1 rounded-md border border-zinc-300 bg-white px-3 text-sm"
+          className="min-h-11 flex-1 rounded-md border border-zinc-300 bg-app-surface px-3 text-sm"
         />
         <button className={buttonClass({ variant: "secondary", size: "full", className: "sm:w-auto" })}>{t.common.search}</button>
       </form>
@@ -74,7 +74,7 @@ export default async function ClientsPage({
           ))}
         </div>
       ) : (
-        <div className="rounded-lg border border-zinc-200 bg-white px-4 py-10 text-center text-sm text-zinc-500 sm:hidden">
+        <div className="rounded-lg border border-zinc-200 bg-app-surface px-4 py-10 text-center text-sm text-zinc-500 sm:hidden">
           {t.pages.clients.empty}
         </div>
       )}

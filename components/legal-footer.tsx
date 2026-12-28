@@ -19,7 +19,7 @@ export async function LegalFooter({ className = "" }: { className?: string }) {
   ];
 
   return (
-    <footer className={`border-t border-zinc-200 bg-white ${className}`}>
+    <footer className={`border-t border-zinc-200 bg-app-surface ${className}`}>
       <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-6 text-sm text-zinc-500 sm:px-6 lg:px-8">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p>{t.legalFooter.rights}</p>

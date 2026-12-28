@@ -90,7 +90,7 @@ export function PostalCodeFields({
                 key={code}
                 type="button"
                 onClick={() => applySuggestion(code)}
-                className="rounded-md border border-blue-200 bg-white px-3 py-1.5 text-sm font-medium text-blue-950 hover:bg-blue-100"
+                className="rounded-md border border-blue-200 bg-app-surface px-3 py-1.5 text-sm font-medium text-blue-950 hover:bg-blue-100"
               >
                 {labels.postalApply ?? "Usar"} {code}
               </button>
@@ -123,7 +123,7 @@ function Field({
         value={value}
         onChange={(event) => onChange(event.target.value)}
         onBlur={onBlur}
-        className="mt-1 min-h-11 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm focus:border-slate-900"
+        className="mt-1 min-h-11 w-full rounded-md border border-zinc-300 bg-app-surface px-3 text-sm focus:border-slate-900"
         {...props}
       />
     </label>

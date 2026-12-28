@@ -66,7 +66,7 @@ export default async function AdminUsersPage() {
       </section>
 
       <section className="grid gap-4 lg:grid-cols-[1fr_360px]">
-        <div className="rounded-lg border border-zinc-200 bg-white p-5">
+        <div className="rounded-lg border border-zinc-200 bg-app-surface p-5">
           <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h2 className="text-lg font-semibold text-zinc-950">{t.plans}</h2>
@@ -84,7 +84,7 @@ export default async function AdminUsersPage() {
           </div>
         </div>
 
-        <div className="rounded-lg border border-zinc-200 bg-white p-5">
+        <div className="rounded-lg border border-zinc-200 bg-app-surface p-5">
           <h2 className="text-lg font-semibold text-zinc-950">{t.recentUsers}</h2>
           <div className="mt-4 space-y-3">
             {recentUsers.map((user) => (
@@ -100,7 +100,7 @@ export default async function AdminUsersPage() {
         </div>
       </section>
 
-      <section className="rounded-lg border border-zinc-200 bg-white">
+      <section className="rounded-lg border border-zinc-200 bg-app-surface">
         <div className="border-b border-zinc-200 px-5 py-4">
           <h2 className="text-lg font-semibold text-zinc-950">{t.users}</h2>
           <p className="mt-1 text-sm text-zinc-500">{t.usersTableDescription}</p>
@@ -202,7 +202,7 @@ async function getAdminUsers(supabase: Awaited<ReturnType<typeof createClient>>)
 
 function Metric({ label, value, hint }: { label: string; value: string; hint: string }) {
   return (
-    <div className="rounded-lg border border-zinc-200 bg-white p-5">
+    <div className="rounded-lg border border-zinc-200 bg-app-surface p-5">
       <p className="text-sm text-zinc-500">{label}</p>
       <p className="mt-2 text-2xl font-semibold text-zinc-950">{value}</p>
       <p className="mt-1 text-xs text-zinc-500">{hint}</p>

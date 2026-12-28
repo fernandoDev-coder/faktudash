@@ -200,7 +200,7 @@ export function InvoiceForm({
             required
             value={communityId}
             onChange={(event) => handleCommunityChange(event.target.value)}
-            className="mt-1 min-h-11 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm focus:border-slate-900"
+            className="mt-1 min-h-11 w-full rounded-md border border-zinc-300 bg-app-surface px-3 text-sm focus:border-slate-900"
           >
             <option value="" disabled>{labels.chooseClient}</option>
             {communities.map((community) => (
@@ -230,7 +230,7 @@ export function InvoiceForm({
             name="month"
             required
             defaultValue={invoice?.month ?? new Date().getMonth() + 1}
-            className="mt-1 min-h-11 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm focus:border-slate-900"
+            className="mt-1 min-h-11 w-full rounded-md border border-zinc-300 bg-app-surface px-3 text-sm focus:border-slate-900"
           >
             {months.map((name, index) => (
               <option key={name} value={index + 1}>
@@ -248,7 +248,7 @@ export function InvoiceForm({
             <select
               name="status"
               defaultValue={invoice?.status ?? "draft"}
-              className="mt-1 min-h-11 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm focus:border-slate-900"
+              className="mt-1 min-h-11 w-full rounded-md border border-zinc-300 bg-app-surface px-3 text-sm focus:border-slate-900"
             >
               {availableStatuses.map((status) => (
                 <option key={status.value} value={status.value}>
@@ -270,7 +270,7 @@ export function InvoiceForm({
       <label className="block">
         <span className="text-sm font-medium">{labels.notes} ({labels.optional})</span>
         <textarea name="notes" defaultValue={invoice?.notes ?? initialNotes ?? ""} rows={2}
-          className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm" />
+          className="mt-1 w-full rounded-md border border-zinc-300 bg-app-surface px-3 py-2 text-sm" />
       </label>
 
       <div className="flex flex-col gap-3 border-t border-zinc-200 pt-5 sm:flex-row sm:items-center sm:justify-end">
@@ -332,14 +332,14 @@ function InvoiceLines({ labels, items, onChange, vat }: LinesProps) {
               {labels.concept}
               <textarea name="draft_item_description" data-draft-controlled required maxLength={2000}
                 rows={1} value={item.description} onChange={(e) => change(i, { description: e.target.value })}
-                className="mt-1 block min-h-11 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 font-normal leading-6" />
+                className="mt-1 block min-h-11 w-full rounded-md border border-zinc-300 bg-app-surface px-3 py-2 font-normal leading-6" />
             </label>
             <label className="text-sm font-medium">
               {labels.base} (€)
               <input name="draft_item_amount" data-draft-controlled type="text" inputMode="decimal" required
                 placeholder="0,00" value={item.amount} onChange={(e) => change(i, { amount: e.target.value })}
                 ref={(el) => { el?.setCustomValidity(rows[i].amount === null ? labels.amountHint : ""); }}
-                className="mt-1 block min-h-11 w-full rounded-md border border-zinc-300 bg-white px-3 text-right font-normal tabular-nums" />
+                className="mt-1 block min-h-11 w-full rounded-md border border-zinc-300 bg-app-surface px-3 text-right font-normal tabular-nums" />
               {item.amount && rows[i].amount === null && <span className="text-red-700">{labels.amountHint}</span>}
             </label>
             <label className="text-sm font-medium">
@@ -347,7 +347,7 @@ function InvoiceLines({ labels, items, onChange, vat }: LinesProps) {
               <input name="draft_item_vat" data-draft-controlled type="text" inputMode="decimal" required
                 placeholder="21" value={item.vat_rate} onChange={(e) => change(i, { vat_rate: e.target.value })}
                 ref={(el) => { el?.setCustomValidity(rows[i].rate === null ? labels.vatHint : ""); }}
-                className="mt-1 block min-h-11 w-full rounded-md border border-zinc-300 bg-white px-3 text-right font-normal tabular-nums" />
+                className="mt-1 block min-h-11 w-full rounded-md border border-zinc-300 bg-app-surface px-3 text-right font-normal tabular-nums" />
               {item.vat_rate && rows[i].rate === null && <span className="text-red-700">{labels.vatHint}</span>}
             </label>
             {items.length > 1 && <button type="button" aria-label={`${labels.remove} · ${labels.concept} ${i + 1}`}
@@ -405,7 +405,7 @@ function Field({
       <input
         name={name}
         defaultValue={defaultValue ?? ""}
-        className="mt-1 min-h-11 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm focus:border-slate-900"
+        className="mt-1 min-h-11 w-full rounded-md border border-zinc-300 bg-app-surface px-3 text-sm focus:border-slate-900"
         {...props}
       />
     </label>

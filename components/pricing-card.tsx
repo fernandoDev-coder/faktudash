@@ -1,72 +1,76 @@
 import Link from "next/link";
-import { buttonClass } from "@/components/button-styles";
+import type { ReactNode } from "react";
+import { getDictionary } from "@/lib/i18n";
+import type { Locale } from "@/lib/i18n-config";
+import { planLimits } from "@/lib/plan-limits";
+import { buttonClass } from "./button-styles";
 
-export function PricingCard({
-  name,
-  price,
-  cadence,
-  description,
-  features,
-  notIncluded = [],
-  notIncludedLabel = "No incluido",
-  cta,
-  href,
-  highlighted = false,
-  recommendedLabel,
-}: {
-  name: string;
-  price: string;
-  cadence?: string;
-  description: string;
-  features: readonly string[];
-  notIncluded?: readonly string[];
-  notIncludedLabel?: string;
-  cta: string;
-  href: string;
-  highlighted?: boolean;
-  recommendedLabel?: string;
-}) {
+const plans = ["starter", "pro", "premium"] as const;
+type Plan = typeof plans[number];
+type Props = {
+  locale: Locale;
+  access: string;
+  actions?: (plan: Plan) => ReactNode;
+  compare?: boolean;
+};
+
+export function PlanComparison({ locale, access, actions, compare }: Props) {
+  const { common, pricing: copy } = getDictionary(locale);
+  const rows = plans.map((plan) => {
+    const limits = planLimits[plan];
+    const name = plan === "starter" ? copy.free : plan === "pro" ? "Pro" : "Premium";
+    const price = new Intl.NumberFormat(locale === "es" ? "es-ES" : "en-GB", {
+      style: "currency", currency: "EUR", minimumFractionDigits: plan === "starter" ? 0 : 2,
+    }).format((limits.monthlyCents ?? 0) / 100);
+    return { plan, name, limits, price };
+  });
+  const matrix = [
+    [common.clients, ...rows.map(({ limits }) => limits.clients ?? common.unlimited)],
+    [copy.documents, ...rows.map(({ limits }) => limits.documentsPerMonth ?? common.unlimited)],
+    ...([["companyLogo", copy.logo], ["duplicateDocuments", copy.duplicate], ["csvExport", copy.csv],
+      ["monthlyBulkInvoices", copy.monthly]] as const).map(([feature, title]) =>
+      [title, ...rows.map(({ limits }) => limits[feature] ? common.included : common.notIncluded)]),
+  ];
   return (
-    <article className={`rounded-lg border bg-white p-5  sm:p-6 ${highlighted ? "border-blue-300 ring-2 ring-blue-100" : "border-zinc-200"}`}>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h3 className="text-xl font-semibold text-zinc-950">{name}</h3>
-          <p className="mt-2 text-sm leading-6 text-zinc-600">{description}</p>
-        </div>
-        {highlighted && recommendedLabel ? (
-          <span className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-800">
-            {recommendedLabel}
-          </span>
-        ) : null}
-      </div>
-
-      <div className="mt-6">
-        <p className="text-2xl font-semibold leading-tight sm:text-3xl">{price}</p>
-        {cadence ? <p className="mt-1 text-sm text-zinc-500">{cadence}</p> : null}
-      </div>
-
-      <ul className="mt-6 space-y-3 text-sm text-zinc-700">
-        {features.map((feature) => (
-          <li key={feature} className="flex gap-2">
-            <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-blue-700" />
-            <span>{feature}</span>
-          </li>
+    <>
+      <div className="plans">
+        {rows.map(({ plan, name, limits, price }) => (
+          <section className={plan === "pro" ? "plan plan-pro" : "plan"} key={plan}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-xl font-semibold">{name}</h3>
+              {plan === "pro" && <span className="recommend">{common.recommended}</span>}
+            </div>
+            <p className="mt-4"><strong className="plan-price">{price}</strong> {copy.perMonth}</p>
+            <p className="mt-2 text-sm">{copy[plan]}</p>
+            <ul className="my-5 space-y-2 text-sm">
+              <li>{limits.clients === null ? copy.unlimited : `${limits.clients} ${copy.clients} · ${limits.documentsPerMonth} ${copy.perMonthDocs}`}</li>
+              {copy.features[plan].map((item) => <li key={item}>{item}</li>)}
+            </ul>
+            <div className="mt-auto">
+              {actions ? actions(plan) : (
+                <Link href={plan === "starter" ? "/register" : access}
+                  className={buttonClass({ variant: plan === "pro" ? "primary" : "secondary", size: "full" })}>
+                  {plan === "starter" ? common.createFreeAccount : `${common.requestAccess} · ${name}`}
+                </Link>
+              )}
+            </div>
+          </section>
         ))}
-      </ul>
-
-      {notIncluded.length ? (
-        <ul className="mt-4 space-y-2 text-sm text-zinc-500">
-          {notIncluded.map((feature) => (
-            <li key={feature}>
-              {notIncludedLabel}: {feature}
-            </li>
-          ))}
-        </ul>
-      ) : null}
-
-      <Link href={href} className={buttonClass({ variant: highlighted ? "primary" : "secondary", size: "full", className: "mt-6" })}>
-        {cta}
-      </Link>
-    </article>
+      </div>
+      {compare && (
+        <div className="table-scroll mt-12" tabIndex={0} role="region" aria-label={copy.comparison}>
+          <table className="w-full min-w-[36rem] text-left text-sm">
+            <caption className="pb-5 text-left text-2xl font-semibold">{copy.comparison}</caption>
+            <thead><tr><th scope="col">{copy.feature}</th>{rows.map(({ name }) => <th key={name} scope="col">{name}</th>)}</tr></thead>
+            <tbody>{matrix.map(([title, ...values]) => (
+              <tr key={title} className="border-t border-zinc-200">
+                <th scope="row" className="py-4 pr-3 font-medium">{title}</th>
+                {values.map((value, i) => <td className="pr-3" key={plans[i]}>{value}</td>)}
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
+      )}
+    </>
   );
 }

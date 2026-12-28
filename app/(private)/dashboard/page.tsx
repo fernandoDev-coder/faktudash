@@ -182,7 +182,7 @@ function RecentDocuments({ title, documents, href, emptyText, t, es }: {
           {documents.map((doc) => (
             <li key={doc.id}>
               <Link href={`${href}/${doc.id}/${href === "/invoices" && doc.status !== "draft" ? "print" : "edit"}`}
-                className="grid min-w-0 grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 py-4 text-sm hover:bg-white md:grid-cols-[2fr_1fr_auto_1fr]">
+                className="grid min-w-0 grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 py-4 text-sm hover:bg-app-surface md:grid-cols-[2fr_1fr_auto_1fr]">
                 <span className="min-w-0 [overflow-wrap:anywhere] font-semibold">{doc.communities?.name || t.common.unnamedClient}</span>
                 <span className="text-right font-semibold tabular-nums md:order-last">{money(doc.total)}</span>
                 <span className="min-w-0 [overflow-wrap:anywhere] text-zinc-600">

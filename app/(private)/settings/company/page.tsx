@@ -32,7 +32,7 @@ export default async function CompanySettingsPage({
         <p className="mt-1 text-sm text-zinc-600">{t.pages.company.description}</p>
       </div>
       <Message text={message} />
-      <section className="rounded-lg border border-zinc-200 bg-white p-4 sm:p-6">
+      <section className="rounded-lg border border-zinc-200 bg-app-surface p-4 sm:p-6">
         <form action={saveCompanySettingsAction} encType="multipart/form-data" className="space-y-6">
           <div className="grid gap-4 md:grid-cols-2">
             <Field label={t.pages.company.fiscalName} name="fiscal_name" defaultValue={company?.fiscal_name} />
@@ -109,7 +109,7 @@ export default async function CompanySettingsPage({
                     name="logo_file"
                     type="file"
                     accept="image/png,image/jpeg,image/webp"
-                    className="mt-1 block w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm file:mr-4 file:rounded-md file:border-0 file:bg-slate-900 file:px-3 file:py-2 file:text-sm file:font-medium file:text-white hover:file:bg-slate-700"
+                    className="mt-1 block w-full rounded-md border border-zinc-300 bg-app-surface px-3 py-2 text-sm file:mr-4 file:rounded-md file:border-0 file:bg-action file:px-3 file:py-2 file:text-sm file:font-medium file:text-white hover:file:bg-action-hover"
                   />
                   <span className="mt-1 block text-xs text-zinc-500">{t.pages.company.fileHelp}</span>
                 </label>
@@ -135,7 +135,7 @@ export default async function CompanySettingsPage({
                 name="invoice_footer"
                 defaultValue={company?.invoice_footer ?? ""}
                 rows={4}
-                className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm focus:border-slate-900"
+                className="mt-1 w-full rounded-md border border-zinc-300 bg-app-surface px-3 py-2 text-sm focus:border-slate-900"
               />
             </label>
           </div>
@@ -163,7 +163,7 @@ function Field({
       <input
         name={name}
         defaultValue={defaultValue ?? ""}
-        className="mt-1 min-h-11 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm focus:border-slate-900"
+        className="mt-1 min-h-11 w-full rounded-md border border-zinc-300 bg-app-surface px-3 text-sm focus:border-slate-900"
         {...props}
       />
     </label>

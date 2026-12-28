@@ -148,7 +148,7 @@ export function CreateMonthForm({
               setMonth(Number(event.target.value));
               setConfirmDuplicates("no");
             }}
-            className="mt-1 min-h-11 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm"
+            className="mt-1 min-h-11 w-full rounded-md border border-zinc-300 bg-app-surface px-3 text-sm"
           >
             {months.map((name, index) => (
               <option key={name} value={index + 1}>
@@ -170,7 +170,7 @@ export function CreateMonthForm({
               setYear(Number(event.target.value));
               setConfirmDuplicates("no");
             }}
-            className="mt-1 min-h-11 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm"
+            className="mt-1 min-h-11 w-full rounded-md border border-zinc-300 bg-app-surface px-3 text-sm"
           />
         </label>
         <p role="status" className="col-span-2 text-sm text-zinc-600 md:col-span-1 md:pb-3">

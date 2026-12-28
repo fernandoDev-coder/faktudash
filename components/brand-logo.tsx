@@ -24,13 +24,13 @@ export function BrandLogo({
         width={36}
         height={36}
         priority
-        className={`h-9 w-9 shrink-0 rounded-md object-contain ${markClassName}`}
+        className={`h-9 w-9 shrink-0 object-contain ${markClassName}`}
         aria-hidden="true"
       />
       <span className="min-w-0">
-        <span className={`block text-lg font-extrabold tracking-normal ${textClassName}`}>
+        <span className={`block text-xl font-bold tracking-[-0.045em] ${textClassName}`}>
           <span className="brand-wordmark">Faktu</span>
-          <span className="text-blue-700">Dash</span>
+          <span className="text-app-accent">Dash</span>
         </span>
         {showTagline ? (
           <span className="block text-[10px] font-bold uppercase tracking-[0.24em] text-zinc-500">
@@ -41,7 +41,7 @@ export function BrandLogo({
     </>
   );
 
-  const classes = `inline-flex items-center gap-2 ${className}`.trim();
+  const classes = `inline-flex items-center gap-1.5 ${className}`.trim();
 
   if (href) {
     return (

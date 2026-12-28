@@ -103,7 +103,7 @@ export default async function AccountSettingsPage({
         </div>
       </section>
 
-      <section className="rounded-lg border border-red-200 bg-white p-5">
+      <section className="rounded-lg border border-red-200 bg-app-surface p-5">
         <div className="max-w-2xl">
           <h2 className="text-lg font-semibold text-red-900">{account.dangerTitle}</h2>
           <p className="mt-2 text-sm leading-6 text-zinc-700">{account.deleteDescription}</p>

@@ -39,7 +39,7 @@ export function AppShell({
 
   return (
     <div className="flex-1 bg-zinc-50 text-zinc-950">
-      <aside className="fixed inset-y-0 left-0 hidden w-64 overflow-y-auto border-r border-zinc-200 bg-white px-5 pb-36 pt-6 lg:block print:hidden">
+      <aside className="fixed inset-y-0 left-0 hidden w-64 overflow-y-auto border-r border-zinc-200 bg-app-surface px-5 pb-36 pt-6 lg:block print:hidden">
         <BrandLogo href="/dashboard" />
         <div className="mt-5">
           <LanguageSwitcher locale={locale} labels={languageLabels} />
@@ -54,7 +54,7 @@ export function AppShell({
             </NavLink>
           ))}
         </nav>
-        <div className="fixed bottom-0 left-0 w-64 border-t border-zinc-200 bg-white p-5">
+        <div className="fixed bottom-0 left-0 w-64 border-t border-zinc-200 bg-app-surface p-5">
           <p className="truncate text-xs text-zinc-500">{email}</p>
           <form action={logoutAction} className="mt-3">
             <button className={buttonClass({ variant: "secondary", size: "full" })}>{t.nav.logout}</button>
@@ -62,7 +62,7 @@ export function AppShell({
         </div>
       </aside>
 
-      <header className="sticky top-0 z-20 border-b border-zinc-200 bg-white/95 px-4 py-3 backdrop-blur lg:hidden print:hidden">
+      <header className="sticky top-0 z-20 border-b border-zinc-200 bg-app-surface/95 px-4 py-3 backdrop-blur lg:hidden print:hidden">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <BrandLogo href="/dashboard" markClassName="h-7 w-7" textClassName="text-base" />
           <div className="flex min-w-0 items-center gap-2">

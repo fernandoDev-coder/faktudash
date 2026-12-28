@@ -1,3 +1,4 @@
+import { PlanComparison } from "@/components/pricing-card";
 import Link from "next/link";
 import { createCheckoutSessionAction, createCustomerPortalSessionAction } from "@/app/actions/billing";
 import { buttonClass } from "@/components/button-styles";
@@ -70,47 +71,23 @@ export default async function BillingSettingsPage({
         <Metric label={t.pages.billing.logoDocuments} value={limits.companyLogo ? t.common.included : "Pro"} />
       </section>
 
-      <section className="grid gap-4 lg:grid-cols-[1fr_320px]">
-        <div className="grid gap-4 md:grid-cols-2">
-          <PaidPlanCard
-            name="Pro"
-            price="7,90 EUR/mes + IVA"
-            description={t.pricing.proDescription}
-            features={[
-              t.pricing.features.thirtyClients,
-              t.pricing.features.oneHundredDocuments,
-              t.pricing.features.companyLogo,
-              t.pricing.features.savedCompanyData,
-              t.pricing.features.duplicateDocuments,
-              t.pricing.features.basicTemplates,
-              t.pricing.features.basicCsvExport,
-            ]}
-            plan="pro"
-            disabled={effectivePlan === "pro" || effectivePlan === "premium" || effectivePlan === "enterprise"}
-            cta={effectivePlan === "pro" ? t.pages.billing.currentPlan : t.pages.billing.choosePro}
-            paymentsAvailable={paymentsAvailable}
-          />
-          <PaidPlanCard
-            name="Premium"
-            price="14,90 EUR/mes + IVA"
-            description={t.pricing.premiumDescription}
-            features={[
-              t.pricing.features.unlimitedClients,
-              t.pricing.features.unlimitedDocuments,
-              t.pricing.features.companyLogo,
-              t.pricing.features.bulkMonthly,
-              t.pricing.features.recurringPlans,
-              t.pricing.features.advancedExports,
-              t.pricing.features.prioritySupport,
-            ]}
-            plan="premium"
-            disabled={effectivePlan === "premium" || effectivePlan === "enterprise"}
-            cta={effectivePlan === "premium" || effectivePlan === "enterprise" ? t.pages.billing.currentPlan : t.pages.billing.choosePremium}
-            paymentsAvailable={paymentsAvailable}
-            highlighted
-          />
-        </div>
-
+      <section className="space-y-6">
+        <h2 className="text-xl font-semibold">{t.pricing.comparison}</h2>
+        <p className="text-sm text-zinc-600">{t.pricing.description}</p>
+        <PlanComparison locale={locale} access={betaAccessHref} actions={(plan) => {
+          if (plan === effectivePlan || (plan === "premium" && effectivePlan === "enterprise")) {
+            return <strong>{t.pages.billing.currentPlan}</strong>;
+          }
+          if (plan === "starter" || (plan === "pro" && hasPaidPlan)) return null;
+          const style = buttonClass({ variant: plan === "pro" ? "primary" : "secondary", size: "full" });
+          return paymentsAvailable ? (
+            <form action={createCheckoutSessionAction}>
+              <input type="hidden" name="plan" value={plan} />
+              <button className={style}>{plan === "pro" ? t.pages.billing.choosePro : t.pages.billing.choosePremium}</button>
+            </form>
+          ) : <Link className={style} href={betaAccessHref}>{t.common.requestAccess}</Link>;
+        }} />
+        <p className="text-sm text-zinc-600">{t.pricing.downgrade}</p>
         <div className="min-w-0 border-t border-zinc-200 py-5 [overflow-wrap:anywhere]">
           <p className="text-sm text-zinc-600">{t.pages.billing.currentStatus}</p>
           <p className="mt-1 text-lg font-semibold text-zinc-950">
@@ -152,56 +129,6 @@ function Metric({ label, value }: { label: string; value: string }) {
   );
 }
 
-function PaidPlanCard({
-  name,
-  price,
-  description,
-  features,
-  plan,
-  cta,
-  disabled,
-  paymentsAvailable,
-  highlighted = false,
-}: {
-  name: string;
-  price: string;
-  description: string;
-  features: string[];
-  plan: "pro" | "premium";
-  cta: string;
-  disabled: boolean;
-  paymentsAvailable: boolean;
-  highlighted?: boolean;
-}) {
-  return (
-    <article className={`rounded-lg border bg-white p-5  ${highlighted ? "border-blue-300" : "border-zinc-200"}`}>
-      <h2 className="text-lg font-semibold text-zinc-950">{name}</h2>
-      <p className="mt-3 text-2xl font-semibold leading-tight">{price}</p>
-      <p className="mt-2 text-sm leading-6 text-zinc-600">{description}</p>
-      <ul className="mt-4 space-y-2 text-sm text-zinc-700">
-        {features.map((feature) => (
-          <li key={feature} className="flex gap-2">
-            <span className="text-emerald-700">Incluido</span>
-            <span>{feature}</span>
-          </li>
-        ))}
-      </ul>
-      {paymentsAvailable ? (
-        <form action={createCheckoutSessionAction} className="mt-5">
-          <input type="hidden" name="plan" value={plan} />
-          <button className={buttonClass({ variant: highlighted ? "primary" : "secondary", size: "full" })} disabled={disabled}>
-            {cta}
-          </button>
-        </form>
-      ) : (
-        <Link href={betaAccessHref} className={buttonClass({ variant: highlighted ? "primary" : "secondary", size: "full", className: "mt-5" })}>
-          {cta}
-        </Link>
-      )}
-    </article>
-  );
-}
-
 function PlanBadge({
   plan,
   freeLabel,
@@ -216,7 +143,7 @@ function PlanBadge({
   return (
     <span
       className={`inline-flex rounded-md border px-3 py-1.5 text-sm font-semibold ${
-        isPaid ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-zinc-200 bg-white text-zinc-700"
+        isPaid ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-zinc-200 bg-app-surface text-zinc-700"
       }`}
     >
       {plan === "starter" ? freeLabel : getPlanLabel(plan, premiumLabel)}
