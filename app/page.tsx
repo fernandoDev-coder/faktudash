@@ -1,192 +1,102 @@
 import Link from "next/link";
-import Image from "next/image";
-import { BrandLogo } from "@/components/brand-logo";
 import { buttonClass } from "@/components/button-styles";
-import { FAQItem } from "@/components/faq-item";
-import { LanguageSwitcher } from "@/components/language-switcher";
 import { LegalFooter } from "@/components/legal-footer";
-import { UseCaseCard } from "@/components/use-case-card";
+import { PublicHeader } from "@/components/public-header";
+import { PlanComparison } from "@/components/pricing-card";
+import { betaAccessHref } from "@/lib/beta-config";
+import { calculateTotals } from "@/lib/format";
 import { getDictionary, getLocale } from "@/lib/i18n";
+import type { Locale } from "@/lib/i18n-config";
 
 export default async function HomePage() {
   const locale = await getLocale();
   const t = getDictionary(locale);
-  const languageLabels = { language: t.common.language, es: t.common.spanish, en: t.common.english };
-
+  const h = t.home;
   return (
-    <main id="main-content" tabIndex={-1} className="min-h-screen bg-zinc-50 text-zinc-950">
-      <section className="home-intro mx-auto flex min-h-[92vh] w-full max-w-6xl flex-col px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
-        <header className="flex flex-wrap items-center justify-between gap-3">
-          <BrandLogo href="/" />
-          <nav className="flex min-w-0 flex-wrap items-center justify-end gap-2">
-            <LanguageSwitcher locale={locale} labels={languageLabels} />
-            <Link href="/pricing" className={buttonClass({ variant: "ghost", size: "sm" })}>
-              {t.common.pricing}
-            </Link>
-            <Link href="/login" className={buttonClass({ variant: "secondary", size: "sm" })}>
-              {t.common.login}
-            </Link>
-          </nav>
-        </header>
-
-        <div className="grid flex-1 gap-8 py-8 sm:py-12 lg:grid-cols-[1fr_0.95fr] lg:items-center">
-          <div className="hero-slide-in-left min-w-0">
-            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-blue-700">
-              {t.home.eyebrow}
-            </p>
-            <h1 className="mt-4 max-w-2xl text-3xl font-semibold leading-tight text-zinc-950 sm:text-5xl">
-              {t.home.title}
-            </h1>
-            <p className="mt-5 max-w-xl text-base leading-7 text-zinc-600">
-              {t.home.description}
-            </p>
-            <p className="mt-4 max-w-xl rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm leading-6 text-blue-950">
-              {t.home.betaNotice}
-            </p>
-            <div className="mt-7 grid gap-3 sm:flex sm:flex-wrap">
-              <Link href="/register" className={buttonClass({ variant: "primary", size: "full", className: "sm:w-auto" })}>
-                {t.common.createFreeAccount}
-              </Link>
-              <Link href="/demo" className={buttonClass({ variant: "secondary", size: "full", className: "sm:w-auto" })}>
-                {locale === "es" ? "Probar la demo" : "Try the demo"}
-              </Link>
-            </div>
-          </div>
-
-          <div className="hero-slide-in-right invoice-preview min-w-0">
-            <InvoicePreview copy={t.home} />
-          </div>
-        </div>
-      </section>
-
-      <section className="border-y border-zinc-200 bg-white">
-        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:px-6 sm:py-12 lg:grid-cols-[0.8fr_1.2fr] lg:px-8">
+    <>
+      <PublicHeader locale={locale} />
+      <main id="main-content" tabIndex={-1}>
+        <section className="wrap cover">
           <div>
-            <h2 className="text-2xl font-semibold">{t.home.problemTitle}</h2>
-            <p className="mt-3 text-sm leading-6 text-zinc-600">{t.home.problem}</p>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {t.home.benefits.map((benefit) => (
-              <div key={benefit} className="rounded-lg border border-zinc-200 bg-zinc-50 p-4 text-sm text-zinc-700">
-                {benefit}
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
-        <div className="grid gap-10 lg:grid-cols-2">
-          <div>
-            <h2 className="text-2xl font-semibold">{t.home.featuresTitle}</h2>
-            <div className="mt-5 grid gap-3 sm:grid-cols-2">
-              {t.home.features.map((feature) => (
-                <div key={feature} className="rounded-lg border border-zinc-200 bg-white p-4 text-sm font-medium">
-                  {feature}
-                </div>
-              ))}
+            <p className="eyeline">{h.eyebrow}</p>
+            <h1>{h.title} <em>{h.emphasis}</em></h1>
+            <p className="lead">{h.description}</p>
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+              <Link href="/demo" className={buttonClass({ className: "hero-action" })}>{h.try} <span aria-hidden="true">→</span></Link>
+              <Link href="/register" className="text-link">{t.common.createFreeAccount}</Link>
             </div>
+            <p className="mt-4 text-sm text-zinc-600">{t.home.betaNotice}</p>
           </div>
-          <div>
-            <h2 className="text-2xl font-semibold">{t.home.idealTitle}</h2>
-            <div className="mt-5 grid gap-3 sm:grid-cols-2">
-              {t.home.idealFor.map((item) => (
-                <div key={item} className="rounded-lg border border-zinc-200 bg-white p-4 text-sm text-zinc-700">
-                  {item}
-                </div>
-              ))}
+          <InvoiceSample locale={locale} />
+        </section>
+
+        <section className="wrap chapter" id="plans">
+          <div className="flex flex-wrap items-baseline justify-between gap-3">
+            <h2 className="section-title">{h.plans}</h2>
+            <Link className="text-link" href="/pricing">{t.pricing.comparison} →</Link>
+          </div>
+          <p className="mb-5 mt-2 max-w-4xl text-sm leading-6 text-zinc-600">{t.pricing.description}</p>
+          <PlanComparison locale={locale} access={betaAccessHref} />
+        </section>
+
+        <section className="workflow" id="workflow">
+          <div className="wrap split">
+            <div>
+              <p className="eyeline">{h.how}</p>
+              <h2 className="section-title mt-4">{h.process}</h2>
+              <p className="lead">{h.repeat}</p>
+              <Link href="/demo#monthly-demo" className="text-link">{h.batchLink} →</Link>
             </div>
+            <ol>
+              {h.steps.map(([title, detail], i) => <li key={title}>
+                <span aria-hidden="true">0{i + 1}</span>
+                <div><h3 className="text-xl font-semibold">{title}</h3>
+                  <p className="mt-2 leading-6 text-zinc-600">{detail}</p></div>
+              </li>)}
+            </ol>
           </div>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
-        <h2 className="text-2xl font-semibold text-zinc-950">{t.home.useCasesTitle}</h2>
-        <div className="mt-5 grid gap-3 sm:grid-cols-2">
-          {t.home.useCases.map((useCase) => (
-            <UseCaseCard key={useCase.title} title={useCase.title} description={useCase.description} />
-          ))}
-        </div>
-      </section>
-
-      <section className="border-y border-zinc-200 bg-white">
-        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
-          <h2 className="text-2xl font-semibold text-zinc-950">{t.home.trustTitle}</h2>
-          <div className="mt-5 grid gap-3 sm:grid-cols-2">
-            {t.home.trustPoints.map((point) => (
-              <div key={point} className="rounded-lg border border-zinc-200 bg-zinc-50 p-4 text-sm leading-6 text-zinc-700">
-                {point}
-              </div>
-            ))}
+        </section>
+        <section className="wrap split">
+          <h2 className="section-title">{h.faqTitle}</h2>
+          <div className="faq">
+            {h.faqs.map(({ question, answer }) => <details key={question}>
+              <summary>{question}</summary><p className="pb-5 leading-7 text-zinc-600">{answer}</p>
+            </details>)}
           </div>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
-        <div className="max-w-3xl border-t border-zinc-200 pt-8" data-reveal>
-          <h2 className="text-2xl font-semibold">{locale === "es" ? "Prueba un cierre mensual" : "Try a monthly closing"}</h2>
-          <p className="mt-4 leading-7 text-zinc-600">{locale === "es" ? "Tres comunidades, una cuota con un extra y una comunidad omitida. Revisa las bases, los impuestos y el total de los borradores en la demo Premium con datos ficticios." : "Three communities, one fee with an extra and one community left out. Review the bases, taxes and draft totals in the Premium demo with fictional data."}</p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Link href="/register" className={buttonClass({ variant: "primary" })}>{t.common.createFreeAccount}</Link>
-            <Link href="/demo" className={buttonClass({ variant: "secondary" })}>{locale === "es" ? "Probar la demo" : "Try the demo"}</Link>
-          </div>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
-        <h2 className="text-2xl font-semibold text-zinc-950">{t.home.faqTitle}</h2>
-        <div className="mt-5 grid gap-3 lg:grid-cols-2">
-          {t.home.faqs.map((faq) => (
-            <FAQItem key={faq.question} question={faq.question} answer={faq.answer} />
-          ))}
-        </div>
-      </section>
+        </section>
+        <section className="wrap chapter flex flex-wrap items-center justify-between gap-6">
+          <h2 className="section-title">{h.closing}</h2>
+          <Link href="/register" className={buttonClass()}>{t.common.createFreeAccount} →</Link>
+        </section>
+      </main>
       <LegalFooter />
-    </main>
+    </>
   );
 }
 
-function InvoicePreview({ copy }: { copy: ReturnType<typeof getDictionary>["home"] }) {
+function InvoiceSample({ locale }: { locale: Locale }) {
+  const { common, home, months } = getDictionary(locale);
+  const amount = 120;
+  const { vatAmount, total } = calculateTotals(amount, 21);
+  const money = new Intl.NumberFormat(locale === "es" ? "es-ES" : "en-GB", { style: "currency", currency: "EUR" }).format;
   return (
-    <div className="rounded-lg border border-zinc-200 bg-white p-4 sm:p-6">
-      <div className="flex items-start justify-between gap-4 border-b border-zinc-200 pb-5">
-        <div className="flex min-w-0 items-start gap-3">
-          <Image
-            src="/brand/faktudash-mark.svg"
-            alt=""
-            width={44}
-            height={36}
-            priority
-            className="h-10 w-12 shrink-0 object-contain"
-            aria-hidden="true"
-          />
-          <div>
-            <p className="text-lg font-semibold">{copy.invoicePreviewTitle}</p>
-            <p className="mt-1 text-sm text-zinc-500">{copy.invoicePreviewSubtitle}</p>
-          </div>
+    <figure className="ledger-art" aria-label={home.sample}>
+      <div className="paper">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <strong className="text-2xl tracking-tight">{common.invoice}</strong>
+          <span className="font-mono text-xs">0018-2026</span>
         </div>
-        <div className="rounded-md bg-blue-700 px-3 py-2 text-sm font-semibold text-white">A4</div>
-      </div>
-      <div className="mt-6 grid gap-4 text-sm">
-        <PreviewRow label={copy.customer} value={copy.customerValue} />
-        <PreviewRow label={copy.concept} value={copy.conceptValue} />
-        <PreviewRow label={copy.base} value="120,00 EUR" />
-        <PreviewRow label={copy.vat} value="25,20 EUR" />
-        <div className="flex items-center justify-between border-t border-zinc-200 pt-4 text-base font-semibold">
-          <span>{copy.total}</span>
-          <span>145,20 EUR</span>
+        <div className="paper-party">
+          <div><span>{common.client}</span><b>Comunidad Alameda</b></div>
+          <div><span>{common.period}</span><b>{months[4]} 2026</b></div>
         </div>
+        <dl>
+          <div><dt>{home.conceptValue}</dt><dd>{money(amount)}</dd></div>
+          <div><dt>{common.vat} (21 %)</dt><dd>{money(vatAmount)}</dd></div>
+          <div><dt>{common.total}</dt><dd>{money(total)}</dd></div>
+        </dl>
       </div>
-    </div>
+      <figcaption>{home.sample}</figcaption>
+    </figure>
   );
 }
-
-function PreviewRow({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-center justify-between gap-4">
-      <span className="text-zinc-500">{label}</span>
-      <span className="min-w-0 break-words text-right font-medium text-zinc-900">{value}</span>
-    </div>
-  );
-}
-

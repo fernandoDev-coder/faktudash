@@ -19,13 +19,13 @@ export async function LegalFooter({ className = "" }: { className?: string }) {
   ];
 
   return (
-    <footer className={`border-t border-zinc-200 bg-white ${className}`}>
-      <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-6 text-sm text-zinc-500 sm:px-6 lg:px-8">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <footer className={`border-t border-zinc-200 bg-app-surface ${className}`}>
+      <div className="wrap flex flex-col gap-5 py-9 text-sm text-zinc-500 [overflow-wrap:anywhere]">
+        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <p>{t.legalFooter.rights}</p>
           <nav className="flex flex-wrap gap-x-4 gap-y-2">
             {legalLinks.map((link) => (
-              <Link key={link.href} href={link.href} className="hover:text-zinc-950 hover:underline">
+              <Link key={link.href} href={link.href} className="py-1 hover:text-zinc-950 hover:underline">
                 {link.label}
               </Link>
             ))}
@@ -33,7 +33,7 @@ export async function LegalFooter({ className = "" }: { className?: string }) {
         </div>
         <nav className="flex flex-wrap gap-x-4 gap-y-2 text-xs">
           {contactLinks.map((link) => (
-            <Link key={`${link.href}-${link.label}`} href={link.href} className="hover:text-zinc-950 hover:underline">
+            <Link key={`${link.href}-${link.label}`} href={link.href} className="py-1 hover:text-zinc-950 hover:underline">
               {link.label}
             </Link>
           ))}

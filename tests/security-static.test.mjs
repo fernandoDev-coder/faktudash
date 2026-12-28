@@ -455,7 +455,7 @@ test("private beta disables real payments and removes legal placeholders", () =>
   assert.match(footer, /contactEmails\.privacy/);
   assert.match(footer, /contactEmails\.support/);
   assert.doesNotMatch(legalPages, /pendiente de completar|sustituye este texto|\[tu nombre\]|\[NIF\]|\[CIF\]|\[direccion\]|\[dirección\]/i);
-  assert.match(legalPages, /no utiliza cookies de analisis/);
+  assert.match(legalPages, /no utiliza cookies de análisis/);
   assert.doesNotMatch(packageJson, /@vercel\/analytics|@vercel\/speed-insights|posthog|hotjar|clarity/i);
   assert.doesNotMatch(layout + homePage, /GoogleAnalytics|gtag|fbq|posthog|hotjar|clarity/i);
 });
@@ -486,6 +486,9 @@ test("administrative routes and Stripe webhook enforce authorization boundaries"
   assert.match(adminPage, /requireUser\(\)/);
   assert.match(adminPage, /profile\?\.is_super_admin/);
   assert.match(adminPage, /redirect\("\/dashboard"\)/);
+  assert.match(webhook, /isBetaMode\(\) \|\| !arePaymentsEnabled\(\)/);
+  assert.match(webhook, /!isStripeLiveEnabled\(\)/);
+  assert.ok(webhook.indexOf("isBetaMode() || !arePaymentsEnabled()") < webhook.indexOf("getStripe()"), "billing is disabled before Stripe initialization");
   assert.match(webhook, /request\.headers\.get\("stripe-signature"\)/);
   assert.match(webhook, /stripe\.webhooks\.constructEvent\(body, signature, webhookSecret\)/);
 });

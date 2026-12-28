@@ -4,6 +4,8 @@ import type { createClient } from "@/lib/supabase/server";
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
 
 export type PlanLimits = {
+  monthlyCents: number | null;
+  duplicateDocuments: boolean;
   clients: number | null;
   documentsPerMonth: number | null;
   monthlyBulkInvoices: boolean;
@@ -16,6 +18,8 @@ type PlanSource = LimitPlan | Pick<Profile, "plan" | "has_lifetime_access" | "is
 
 export const planLimits: Record<LimitPlan, PlanLimits> = {
   starter: {
+    monthlyCents: 0,
+    duplicateDocuments: false,
     clients: 5,
     documentsPerMonth: 20,
     monthlyBulkInvoices: false,
@@ -23,13 +27,17 @@ export const planLimits: Record<LimitPlan, PlanLimits> = {
     csvExport: false,
   },
   pro: {
-    clients: 30,
+    monthlyCents: 999,
+    duplicateDocuments: true,
+    clients: 50,
     documentsPerMonth: 100,
     monthlyBulkInvoices: false,
     companyLogo: true,
     csvExport: true,
   },
   premium: {
+    monthlyCents: 2999,
+    duplicateDocuments: true,
     clients: null,
     documentsPerMonth: null,
     monthlyBulkInvoices: true,
@@ -37,6 +45,8 @@ export const planLimits: Record<LimitPlan, PlanLimits> = {
     csvExport: true,
   },
   enterprise: {
+    monthlyCents: null,
+    duplicateDocuments: true,
     clients: null,
     documentsPerMonth: null,
     monthlyBulkInvoices: true,
@@ -110,7 +120,7 @@ export function getPlanDisplayName(plan?: PlanSource) {
   return effectivePlan === "pro" ? "Pro" : "Premium";
 }
 
-export function getRemainingClientMessage(plan: PlanSource, currentClients: number) {
+export function getRemainingClientMessage(plan: PlanSource, currentClients: number, locale = "es") {
   const effectivePlan = resolvePlan(plan);
   const limits = getPlanLimits(effectivePlan);
 
@@ -121,14 +131,20 @@ export function getRemainingClientMessage(plan: PlanSource, currentClients: numb
   const remaining = limits.clients - currentClients;
   const planName = getPlanDisplayName(effectivePlan);
 
+  if (locale === "en") {
+    return remaining <= 0
+      ? "You have reached the limit for clients. Existing records are preserved."
+      : `Remaining clients · ${remaining}`;
+  }
+
   if (remaining <= 0) {
-    return `Has alcanzado el limite de clientes de tu plan ${planName}. Actualiza a Premium para trabajar sin limites y generar facturas mensuales en lote.`;
+    return `Has alcanzado el límite de clientes de tu plan ${planName}. Tus datos se conservan. Consulta los planes para ampliar el límite.`;
   }
 
   return `Te quedan ${remaining} clientes disponibles en tu plan ${planName}.`;
 }
 
-export function getRemainingDocumentMessage(plan: PlanSource, documentsThisMonth: number) {
+export function getRemainingDocumentMessage(plan: PlanSource, documentsThisMonth: number, locale = "es") {
   const effectivePlan = resolvePlan(plan);
   const limits = getPlanLimits(effectivePlan);
 
@@ -139,8 +155,14 @@ export function getRemainingDocumentMessage(plan: PlanSource, documentsThisMonth
   const remaining = limits.documentsPerMonth - documentsThisMonth;
   const planName = getPlanDisplayName(effectivePlan);
 
+  if (locale === "en") {
+    return remaining <= 0
+      ? "You have reached the limit for documents this month. Existing records are preserved."
+      : `Remaining documents this month · ${remaining}`;
+  }
+
   if (remaining <= 0) {
-    return `Has alcanzado el limite mensual de documentos de tu plan ${planName}. Actualiza tu plan para seguir creando documentos.`;
+    return `Has alcanzado el límite mensual de documentos de tu plan ${planName}. Actualiza tu plan para seguir creando documentos.`;
   }
 
   return `Te quedan ${remaining} documentos disponibles este mes en tu plan ${planName}.`;
@@ -223,7 +245,7 @@ export async function assertCanUseMonthlyBulkInvoices(supabase: SupabaseClient, 
   const profile = await getProfileForLimits(supabase, ownerId);
 
   if (!isPremium(profile)) {
-    return "La facturacion mensual masiva esta incluida en el plan Premium.";
+    return "La facturación mensual en lote está incluida en el plan Premium.";
   }
 
   return null;

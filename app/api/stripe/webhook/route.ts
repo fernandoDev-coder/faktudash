@@ -1,4 +1,5 @@
 import { canUseAuthEnvironment } from "@/lib/supabase/environment";
+import { arePaymentsEnabled, isBetaMode, isStripeLiveEnabled } from "@/lib/beta-config";
 import { NextResponse } from "next/server";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 import Stripe from "stripe";
@@ -7,6 +8,11 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { syncSubscription } from "@/lib/stripe-subscription";
 
 export async function POST(request: Request) {
+  // Do not process billing events during the non-charging beta. A non-2xx
+  // response allows legitimate events to be retried rather than acknowledged.
+  if (isBetaMode() || !arePaymentsEnabled()) {
+    return NextResponse.json({ error: "Facturación no disponible." }, { status: 503 });
+  }
   if (!canUseAuthEnvironment()) return NextResponse.json({ error: "Servicio no disponible." }, { status: 503 });
   const signature = request.headers.get("stripe-signature");
   const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
@@ -15,7 +21,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Webhook no configurado." }, { status: 400 });
   }
 
-  if (!process.env.STRIPE_SECRET_KEY || (process.env.VERCEL_ENV === "preview" && !process.env.STRIPE_SECRET_KEY.startsWith("sk_test_"))) {
+  if (!process.env.STRIPE_SECRET_KEY ||
+    (!isStripeLiveEnabled() && process.env.STRIPE_SECRET_KEY.startsWith("sk_live_")) ||
+    (process.env.VERCEL_ENV === "preview" && !process.env.STRIPE_SECRET_KEY.startsWith("sk_test_"))) {
     return NextResponse.json({ error: "Servicio no disponible." }, { status: 503 });
   }
   const stripe = getStripe();
@@ -28,7 +36,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Firma de Stripe invalida." }, { status: 400 });
   }
 
-  if (process.env.VERCEL_ENV === "preview" && event.livemode) {
+  if (event.livemode && (process.env.VERCEL_ENV === "preview" || !isStripeLiveEnabled())) {
     return NextResponse.json({ error: "Evento no permitido." }, { status: 400 });
   }
   const admin = createAdminClient();

@@ -7,7 +7,8 @@ type Control = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
 function controls(form: HTMLFormElement): Control[] {
   return Array.from(form.elements).filter((element): element is Control =>
     (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement || element instanceof HTMLSelectElement)
-    && Boolean(element.name) && !element.disabled
+    && Boolean(element.name) && !element.disabled && !element.hasAttribute("data-no-autosave")
+    && element.autocomplete !== "one-time-code"
     && !(element instanceof HTMLInputElement && ["password", "file", "hidden", "submit"].includes(element.type)));
 }
 
@@ -29,6 +30,7 @@ export function AutosaveForm({ children, storageKey, savedLabel = "Borrador guar
   const timerRef = useRef<number | null>(null);
   const frameRef = useRef<number | null>(null);
   const blockedRef = useRef(false);
+  const [enabled, setEnabled] = useState(false);
   const [status, setStatus] = useState("");
   const [draft, setDraft] = useState<DraftEntry[] | null>(null);
   const [english, setEnglish] = useState(false);
@@ -88,12 +90,12 @@ export function AutosaveForm({ children, storageKey, savedLabel = "Borrador guar
 
   function saveDraft() {
     if (timerRef.current) window.clearTimeout(timerRef.current);
-    if (blockedRef.current || draft) return;
+    if (!enabled || blockedRef.current || draft) return;
     timerRef.current = window.setTimeout(writeDraft, 450);
   }
 
   function writeDraft() {
-      if (!formRef.current) return;
+      if (!enabled || !formRef.current) return;
       const counts = new Map<string, number>();
       const entries: DraftEntry[] = controls(formRef.current).map((field) => {
         const position = counts.get(field.name) ?? 0;
@@ -117,8 +119,21 @@ export function AutosaveForm({ children, storageKey, savedLabel = "Borrador guar
       if (timerRef.current) window.clearTimeout(timerRef.current);
       if (!blockedRef.current && !draft) writeDraft();
       onSubmit?.(event);
-    }} onInput={(event) => { onInput?.(event); saveDraft(); }} onChange={saveDraft} autoComplete={autoComplete} className={className}>
-      <div className="flex flex-wrap items-center gap-3">
+    }} onInput={(event) => {
+      onInput?.(event);
+      if (event.target instanceof Element && event.target.hasAttribute("name")) saveDraft();
+    }} onChange={(event) => {
+      if (event.target instanceof Element && event.target.hasAttribute("name")) saveDraft();
+    }} autoComplete={autoComplete} className={className}>
+      <label className="flex min-h-11 items-center gap-3 text-sm text-zinc-600">
+        <input type="checkbox" className="size-4 shrink-0 accent-app-accent" checked={enabled}
+          onChange={(event) => {
+            if (timerRef.current) window.clearTimeout(timerRef.current);
+            setEnabled(event.target.checked);
+          }} />
+        {english ? "Autosave a copy on this device" : "Guardar una copia automática en este dispositivo"}
+      </label>
+      <div className={status || draft ? "flex flex-wrap items-center gap-3" : "hidden"}>
         <p className="autosave-status" aria-live="polite">{status}</p>
         {draft ? <button type="button" className="min-h-11 text-xs font-medium underline" onClick={restoreDraft}>
           {english ? "Restore draft" : "Recuperar borrador"}
@@ -128,6 +143,7 @@ export function AutosaveForm({ children, storageKey, savedLabel = "Borrador guar
             if (timerRef.current) window.clearTimeout(timerRef.current);
             window.localStorage.removeItem(storageKey);
             blockedRef.current = false;
+            setEnabled(false);
             setDraft(null);
             setStatus("");
           } catch { /* Leave the recovery copy and all current input intact. */ }

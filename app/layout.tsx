@@ -13,7 +13,7 @@ export const metadata: Metadata = {
     template: "%s | FaktuDash",
   },
   description:
-    "Gestiona clientes, facturas, presupuestos y facturación mensual recurrente desde un dashboard sencillo para autónomos y pequeños negocios.",
+    "Gestiona clientes, facturas, presupuestos y facturación mensual recurrente desde un único panel para autónomos y pequeños negocios.",
   applicationName: "FaktuDash",
   keywords: [
     "facturación mensual",
@@ -39,7 +39,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "FaktuDash | Facturación mensual para autónomos",
     description:
-      "Crea facturas, presupuestos y facturación mensual recurrente desde un dashboard sencillo.",
+      "Crea facturas, presupuestos y facturación mensual recurrente desde un único panel.",
     url: "https://www.faktudash.com",
     siteName: "FaktuDash",
     images: [
@@ -57,7 +57,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "FaktuDash | Facturación mensual para autónomos",
     description:
-      "Crea facturas, presupuestos y facturación mensual recurrente desde un dashboard sencillo.",
+      "Crea facturas, presupuestos y facturación mensual recurrente desde un único panel.",
     images: ["/opengraph-image"],
   },
 };
@@ -78,7 +78,7 @@ export default async function RootLayout({
       suppressHydrationWarning
     >
       <head>
-        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: `(()=>{let t;try{t=localStorage.getItem('faktudash-theme')}catch{}if(t!=='dark'&&t!=='light')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;document.documentElement.style.colorScheme=t})()` }} />
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: `(()=>{let t;try{t=localStorage.getItem('faktudash-theme')}catch{}if(t!=='dark'&&t!=='light')t='light';document.documentElement.dataset.theme=t;document.documentElement.style.colorScheme=t})()` }} />
       </head>
       <body className="min-h-full flex flex-col">
         <a href="#main-content" className="skip-link print:hidden">{locale === "es" ? "Saltar al contenido" : "Skip to content"}</a>
@@ -87,7 +87,7 @@ export default async function RootLayout({
         <ExperienceTools
           labels={{
             ...t.experience,
-            home: locale === "es" ? "Inicio" : "Home",
+            home: locale === "es" ? "Portada" : "Home",
             pricing: t.common.pricing,
             dashboard: t.nav.dashboard,
             clients: t.nav.clients,

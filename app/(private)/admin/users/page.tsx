@@ -58,15 +58,15 @@ export default async function AdminUsersPage() {
         <p className="mt-1 max-w-3xl text-sm leading-6 text-zinc-600">{t.description}</p>
       </div>
 
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <section className="grid gap-4 border-y border-zinc-200 py-5 sm:grid-cols-2 xl:grid-cols-4">
         <Metric label={t.users} value={String(users.length)} hint={`${onboardingPending} ${t.usersHint}`} />
         <Metric label={t.clients} value={String(clientCount ?? 0)} hint={t.clientsHint} />
         <Metric label={t.documents} value={String(documentCount ?? 0)} hint={t.documentsHint} />
         <Metric label={t.subscriptions} value={String(subscriptionCount ?? 0)} hint={`${stripeCustomers} ${t.stripeUsersHint}`} />
       </section>
 
-      <section className="grid gap-4 lg:grid-cols-[1fr_360px]">
-        <div className="rounded-lg border border-zinc-200 bg-white p-5">
+      <section className="grid gap-8 xl:grid-cols-[1fr_20rem]">
+        <div className="min-w-0 [overflow-wrap:anywhere]">
           <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h2 className="text-lg font-semibold text-zinc-950">{t.plans}</h2>
@@ -84,12 +84,12 @@ export default async function AdminUsersPage() {
           </div>
         </div>
 
-        <div className="rounded-lg border border-zinc-200 bg-white p-5">
+        <div className="min-w-0 [overflow-wrap:anywhere]">
           <h2 className="text-lg font-semibold text-zinc-950">{t.recentUsers}</h2>
           <div className="mt-4 space-y-3">
             {recentUsers.map((user) => (
               <div key={user.id} className="border-b border-zinc-100 pb-3 last:border-0 last:pb-0">
-                <p className="truncate text-sm font-medium text-zinc-900">{user.email ?? t.noEmail}</p>
+                <p className="[overflow-wrap:anywhere] text-sm font-medium text-zinc-900">{user.email ?? t.noEmail}</p>
                 <p className="mt-1 text-xs text-zinc-500">
                   {getPlanLabel(user.plan, t)} · {formatDate(user.created_at, locale)}
                 </p>
@@ -100,7 +100,7 @@ export default async function AdminUsersPage() {
         </div>
       </section>
 
-      <section className="rounded-lg border border-zinc-200 bg-white">
+      <section className="border-y border-zinc-200">
         <div className="border-b border-zinc-200 px-5 py-4">
           <h2 className="text-lg font-semibold text-zinc-950">{t.users}</h2>
           <p className="mt-1 text-sm text-zinc-500">{t.usersTableDescription}</p>
@@ -124,7 +124,7 @@ export default async function AdminUsersPage() {
               {users.map((user) => (
                 <tr key={user.id} className="align-top">
                   <td className="max-w-[260px] px-4 py-3 text-zinc-900">
-                    <p className="truncate font-medium">{user.email ?? t.noEmail}</p>
+                    <p className="[overflow-wrap:anywhere] font-medium">{user.email ?? t.noEmail}</p>
                     <p className="mt-1 font-mono text-xs text-zinc-500">{user.id}</p>
                   </td>
                   <td className="px-4 py-3 text-zinc-700">{user.full_name ?? "-"}</td>
@@ -152,8 +152,8 @@ export default async function AdminUsersPage() {
                   <td className="max-w-[220px] px-4 py-3 font-mono text-xs text-zinc-500">
                     {user.stripe_customer_id ? (
                       <div className="space-y-1">
-                        <p className="truncate">{user.stripe_customer_id}</p>
-                        {user.stripe_subscription_id ? <p className="truncate">{user.stripe_subscription_id}</p> : null}
+                        <p className="[overflow-wrap:anywhere]">{user.stripe_customer_id}</p>
+                        {user.stripe_subscription_id ? <p className="[overflow-wrap:anywhere]">{user.stripe_subscription_id}</p> : null}
                       </div>
                     ) : (
                       t.no
@@ -202,7 +202,7 @@ async function getAdminUsers(supabase: Awaited<ReturnType<typeof createClient>>)
 
 function Metric({ label, value, hint }: { label: string; value: string; hint: string }) {
   return (
-    <div className="rounded-lg border border-zinc-200 bg-white p-5">
+    <div className="min-w-0 [overflow-wrap:anywhere]">
       <p className="text-sm text-zinc-500">{label}</p>
       <p className="mt-2 text-2xl font-semibold text-zinc-950">{value}</p>
       <p className="mt-1 text-xs text-zinc-500">{hint}</p>
@@ -212,7 +212,7 @@ function Metric({ label, value, hint }: { label: string; value: string; hint: st
 
 function PlanMetric({ label, value }: { label: string; value: number }) {
   return (
-    <div className="rounded-md border border-zinc-200 px-4 py-3">
+    <div className="border-t border-zinc-200 py-3">
       <p className="text-sm text-zinc-500">{label}</p>
       <p className="mt-1 text-xl font-semibold text-zinc-950">{value}</p>
     </div>

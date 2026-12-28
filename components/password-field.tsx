@@ -24,7 +24,7 @@ export function PasswordField({
   return (
     <label className="block">
       <span className="text-sm font-medium text-zinc-800">{label}</span>
-      <div className="mt-1 flex rounded-md border border-zinc-300 bg-white focus-within:border-slate-900 focus-within:ring-2 focus-within:ring-slate-200">
+      <div className="mt-1 flex rounded-md border border-zinc-300 bg-app-surface focus-within:border-slate-900 focus-within:ring-2 focus-within:ring-slate-200">
         <input
           name={name}
           type={visible ? "text" : "password"}

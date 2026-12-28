@@ -35,14 +35,14 @@ export default async function AccountSettingsPage({
       <Message text={message} />
       <Link href="/auth/mfa" className={buttonClass({ variant: "secondary" })}>{locale === "es" ? "Configurar verificación en dos pasos" : "Set up two-step verification"}</Link>
 
-      <section className="grid gap-4 lg:grid-cols-3">
+      <section className="grid gap-x-5 sm:grid-cols-3">
         <AccountMetric label={account.email} value={user.email ?? account.noEmail} />
         <AccountMetric label={account.activePlan} value={getPlanLabel(effectivePlan, account)} />
         <AccountMetric label={account.role} value={profile?.is_super_admin ? account.administrator : account.user} />
       </section>
 
-      <section className="grid gap-4 lg:grid-cols-[1fr_360px]">
-        <div className="rounded-lg border border-zinc-200 bg-white p-5">
+      <section className="grid gap-6 xl:grid-cols-[1fr_22rem]">
+        <div className="min-w-0 border-t border-zinc-200 py-5 [overflow-wrap:anywhere]">
           <h2 className="text-lg font-semibold text-zinc-950">{account.personalData}</h2>
           <form action={saveAccountProfileAction} className="mt-4 space-y-4">
             <label className="block">
@@ -70,7 +70,7 @@ export default async function AccountSettingsPage({
           </form>
         </div>
 
-        <div className="rounded-lg border border-zinc-200 bg-white p-5">
+        <div className="min-w-0 border-t border-zinc-200 py-5 [overflow-wrap:anywhere]">
           <h2 className="text-lg font-semibold text-zinc-950">{account.activePlan}</h2>
           <p className="mt-2 text-2xl font-semibold text-zinc-950">{getPlanLabel(effectivePlan, account)}</p>
           <dl className="mt-4 space-y-3 text-sm">
@@ -88,7 +88,7 @@ export default async function AccountSettingsPage({
         </div>
       </section>
 
-      <section className="rounded-lg border border-zinc-200 bg-white p-5">
+      <section className="min-w-0 border-t border-zinc-200 py-5 [overflow-wrap:anywhere]">
         <div className="max-w-2xl">
           <h2 className="text-lg font-semibold text-zinc-950">{account.changePassword}</h2>
           <p className="mt-2 text-sm leading-6 text-zinc-600">{account.passwordHelp}</p>
@@ -103,7 +103,7 @@ export default async function AccountSettingsPage({
         </div>
       </section>
 
-      <section className="rounded-lg border border-red-200 bg-white p-5">
+      <section className="border-t-2 border-red-700 py-6">
         <div className="max-w-2xl">
           <h2 className="text-lg font-semibold text-red-900">{account.dangerTitle}</h2>
           <p className="mt-2 text-sm leading-6 text-zinc-700">{account.deleteDescription}</p>
@@ -135,7 +135,7 @@ export default async function AccountSettingsPage({
 
 function AccountMetric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg border border-zinc-200 bg-white p-5">
+    <div className="min-w-0 border-t border-zinc-200 py-5 [overflow-wrap:anywhere]">
       <p className="text-sm text-zinc-500">{label}</p>
       <p className="mt-2 break-words text-lg font-semibold text-zinc-950">{value}</p>
     </div>

@@ -58,8 +58,8 @@ export default async function ExpensesPage({
 
       <Message text={params.message} />
 
-      <section className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
-        <form action={createExpenseDocumentAction} className="rounded-lg border border-zinc-200 bg-white p-5 shadow-sm">
+      <section className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
+        <form action={createExpenseDocumentAction} className="sheet">
           <div className="space-y-4">
             <Field label={labels.supplier} name="supplier_name" required />
             <Field label={labels.invoiceNumber} name="invoice_number" />
@@ -69,7 +69,7 @@ export default async function ExpensesPage({
             <Field label={labels.category} name="category" />
             <label className="block">
               <span className="text-sm font-medium text-zinc-800">{labels.status}</span>
-              <select name="status" className="mt-1 min-h-11 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm">
+              <select name="status" className="mt-1 min-h-11 w-full rounded-md border border-zinc-300 bg-app-surface px-3 text-sm">
                 <option value="pending">{expenseStatusLabels.pending}</option>
                 <option value="paid">{expenseStatusLabels.paid}</option>
                 <option value="archived">{expenseStatusLabels.archived}</option>
@@ -82,7 +82,7 @@ export default async function ExpensesPage({
                 type="file"
                 accept="application/pdf,image/jpeg,image/png"
                 required
-                className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-zinc-300 bg-app-surface px-3 py-2 text-sm"
               />
             </label>
           </div>
@@ -90,7 +90,7 @@ export default async function ExpensesPage({
         </form>
 
         <section className="min-w-0 space-y-4">
-          <form className="grid gap-3 rounded-lg border border-zinc-200 bg-white p-4 shadow-sm sm:grid-cols-[1fr_1fr_auto]">
+          <form className="grid gap-3 border-y border-zinc-200 py-4 sm:grid-cols-[1fr_1fr_auto]">
             <label>
               <span className="text-sm font-medium text-zinc-800">{labels.year}</span>
               <input
@@ -99,7 +99,7 @@ export default async function ExpensesPage({
                 min="2000"
                 max="2200"
                 defaultValue={selectedYear}
-                className="mt-1 min-h-11 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm"
+                className="mt-1 min-h-11 w-full rounded-md border border-zinc-300 bg-app-surface px-3 text-sm"
               />
             </label>
             <label>
@@ -107,7 +107,7 @@ export default async function ExpensesPage({
               <select
                 name="quarter"
                 defaultValue={selectedQuarter ?? ""}
-                className="mt-1 min-h-11 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm"
+                className="mt-1 min-h-11 w-full rounded-md border border-zinc-300 bg-app-surface px-3 text-sm"
               >
                 <option value="">{labels.allQuarters}</option>
                 <option value="1">T1</option>
@@ -121,7 +121,7 @@ export default async function ExpensesPage({
             </div>
           </form>
 
-          <div className="overflow-hidden rounded-lg border border-zinc-200 bg-white shadow-sm">
+          <div className="border-y border-zinc-200">
             <div tabIndex={0} role="region" aria-label={labels.title} className="table-scroll hidden md:block">
               <table className="min-w-full divide-y divide-zinc-200 text-sm">
                 <thead className="bg-zinc-50 text-left text-xs font-semibold uppercase tracking-wide text-zinc-500">
@@ -253,7 +253,7 @@ function Field({
       <span className="text-sm font-medium text-zinc-800">{label}</span>
       <input
         name={name}
-        className="mt-1 min-h-11 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm focus:border-slate-900"
+        className="mt-1 min-h-11 w-full rounded-md border border-zinc-300 bg-app-surface px-3 text-sm focus:border-slate-900"
         {...props}
       />
     </label>

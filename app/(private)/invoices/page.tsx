@@ -6,7 +6,7 @@ import { Message } from "@/components/message";
 import { StatusBadge } from "@/components/status-badge";
 import { money } from "@/lib/format";
 import { getDictionary, getLocale } from "@/lib/i18n";
-import { canExportInvoices, getProfileForLimits } from "@/lib/plan-limits";
+import { canExportInvoices, getPlanLimits, getProfileForLimits } from "@/lib/plan-limits";
 import { createClient, requireUser } from "@/lib/supabase/server";
 import { invoiceStatuses, type InvoiceStatus, type InvoiceWithCommunity } from "@/lib/types";
 
@@ -27,6 +27,7 @@ export default async function InvoicesPage({
   const t = getDictionary(locale);
   const supabase = await createClient();
   const profile = await getProfileForLimits(supabase, user.id);
+  const canCopy = getPlanLimits(profile).duplicateDocuments;
   const canExportCsv = canExportInvoices(profile);
   const defaultExportRange = currentMonthRange();
 
@@ -48,97 +49,43 @@ export default async function InvoicesPage({
   const { data, error } = await query;
   const invoices = (data ?? []) as InvoiceWithCommunity[];
 
+  const es = locale === "es";
+  const filtered = Boolean(filters.year || filters.month || filters.community || filters.status);
+  const noClients = communities?.length === 0;
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold">{t.pages.invoices.title}</h1>
-          <p className="mt-1 text-sm text-zinc-600">{t.pages.invoices.description}</p>
-        </div>
-        <div className="grid gap-2 sm:flex">
-          <Link href="/invoices/create-month" className={buttonClass({ variant: "secondary", size: "full", className: "sm:w-auto" })}>
-            {t.pages.invoices.createMonth}
-          </Link>
-          <Link href="/invoices/new" className={buttonClass({ variant: "primary", size: "full", className: "sm:w-auto" })}>
-            {t.common.create}
-          </Link>
-        </div>
-      </div>
+    <div className="space-y-5">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-3xl font-semibold tracking-tight">{t.pages.invoices.title}</h1>
+        <Link href={noClients ? "/clients/new" : "/invoices/new"} className={buttonClass()}>
+          <span aria-hidden="true">＋</span>{noClients ? t.pages.dashboard.createClient : t.pages.dashboard.createInvoice}
+        </Link>
+      </header>
       <Message text={filters.message ?? error?.message} />
 
-      <form className="grid gap-3 rounded-md border border-zinc-200 bg-white p-4 md:grid-cols-5">
-        <FilterInput name="year" label={t.common.year} type="number" defaultValue={filters.year} />
-        <label>
-          <span className="text-sm font-medium text-zinc-800">{t.common.month}</span>
-          <select name="month" defaultValue={filters.month ?? ""} className="mt-1 min-h-11 w-full rounded-md border border-zinc-300 px-3 text-sm">
-            <option value="">{t.common.all}</option>
-            {t.months.map((name, index) => (
-              <option key={name} value={index + 1}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          <span className="text-sm font-medium text-zinc-800">{t.common.client}</span>
-          <select name="community" defaultValue={filters.community ?? ""} className="mt-1 min-h-11 w-full rounded-md border border-zinc-300 px-3 text-sm">
-            <option value="">{t.common.allFemale}</option>
-            {communities?.map((community) => (
-              <option key={community.id} value={community.id}>
-                {community.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          <span className="text-sm font-medium text-zinc-800">{t.common.status}</span>
-          <select name="status" defaultValue={filters.status ?? ""} className="mt-1 min-h-11 w-full rounded-md border border-zinc-300 px-3 text-sm">
-            <option value="">{t.common.all}</option>
-            {invoiceStatuses.map((status) => (
-              <option key={status.value} value={status.value}>
-                {t.statuses[status.value]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <div className="flex items-end">
-          <button className={buttonClass({ variant: "secondary", size: "full" })}>{t.common.filter}</button>
-        </div>
-      </form>
-
-      <section className="rounded-md border border-zinc-200 bg-white p-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div>
-            <h2 className="font-semibold text-zinc-950">{t.pages.invoices.exportTitle}</h2>
-            <p className="mt-1 text-sm leading-6 text-zinc-600">
-              {canExportCsv ? t.pages.invoices.exportDescription : t.pages.invoices.exportUnavailable}
-            </p>
-          </div>
-          {!canExportCsv ? (
-            <Link href="/settings/billing" className={buttonClass({ variant: "warning", size: "full", className: "sm:w-auto" })}>
-              {t.common.viewPlans}
-            </Link>
-          ) : null}
-        </div>
-
-        {canExportCsv ? (
-          <form action="/api/export/invoices.csv" method="get" className="mt-4 grid gap-3 md:grid-cols-5">
-            <FilterInput name="from" label={t.pages.invoices.exportFrom} type="date" defaultValue={defaultExportRange.from} />
-            <FilterInput name="to" label={t.pages.invoices.exportTo} type="date" defaultValue={defaultExportRange.to} />
-            <label>
-              <span className="text-sm font-medium text-zinc-800">{t.common.status}</span>
-              <select name="status" defaultValue="" className="mt-1 min-h-11 w-full rounded-md border border-zinc-300 px-3 text-sm">
+      <div className="flex flex-wrap items-start gap-x-6 text-sm">
+        <Link href="/invoices/create-month" className="py-3 font-medium text-blue-700 hover:underline">
+          {t.pages.invoices.createMonth}
+        </Link>
+        <details open={filtered} className="min-w-0 open:w-full">
+          <summary className="cursor-pointer py-3 font-medium hover:text-blue-700">
+            {es ? "Filtros" : "Filters"}{filtered && (es ? " activos" : " applied")}
+          </summary>
+          <form aria-label={t.common.filter} className="grid gap-3 pb-3 sm:grid-cols-2 xl:grid-cols-5">
+            <FilterInput name="year" label={t.common.year} type="number" defaultValue={filters.year} />
+            <label className="min-w-0">
+              <span className="text-sm font-medium text-zinc-800">{t.common.month}</span>
+              <select name="month" defaultValue={filters.month ?? ""} className="mt-1 min-h-11 w-full rounded-md border border-zinc-300 px-3 text-sm">
                 <option value="">{t.common.all}</option>
-                {invoiceStatuses.map((status) => (
-                  <option key={status.value} value={status.value}>
-                    {t.statuses[status.value]}
+                {t.months.map((name, index) => (
+                  <option key={name} value={index + 1}>
+                    {name}
                   </option>
                 ))}
               </select>
             </label>
-            <label>
+            <label className="min-w-0">
               <span className="text-sm font-medium text-zinc-800">{t.common.client}</span>
-              <select name="clientId" defaultValue="" className="mt-1 min-h-11 w-full rounded-md border border-zinc-300 px-3 text-sm">
+              <select name="community" defaultValue={filters.community ?? ""} className="mt-1 min-h-11 w-full rounded-md border border-zinc-300 px-3 text-sm">
                 <option value="">{t.common.allFemale}</option>
                 {communities?.map((community) => (
                   <option key={community.id} value={community.id}>
@@ -147,159 +94,136 @@ export default async function InvoicesPage({
                 ))}
               </select>
             </label>
+            <label className="min-w-0">
+              <span className="text-sm font-medium text-zinc-800">{t.common.status}</span>
+              <select name="status" defaultValue={filters.status ?? ""} className="mt-1 min-h-11 w-full rounded-md border border-zinc-300 px-3 text-sm">
+                <option value="">{t.common.all}</option>
+                {invoiceStatuses.map((status) => (
+                  <option key={status.value} value={status.value}>
+                    {t.statuses[status.value]}
+                  </option>
+                ))}
+              </select>
+            </label>
             <div className="flex items-end">
-              <button className={buttonClass({ variant: "primary", size: "full" })}>{t.pages.invoices.exportCsv}</button>
+              <button className={buttonClass({ variant: "secondary", size: "full" })}>{t.common.filter}</button>
             </div>
           </form>
-        ) : null}
-      </section>
+          {filtered && <Link className="inline-block py-2 text-blue-700 underline" href="/invoices">{es ? "Quitar filtros" : "Clear filters"}</Link>}
+        </details>
+        <details className="min-w-0 open:w-full">
+          <summary className="cursor-pointer py-3 font-medium hover:text-blue-700">{t.pages.invoices.exportTitle}</summary>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <p className="mt-1 text-sm leading-6 text-zinc-600">
+              {canExportCsv ? t.pages.invoices.exportDescription : t.pages.invoices.exportUnavailable}
+            </p>
+            {!canExportCsv ? (
+              <Link href="/settings/billing" className={buttonClass({ variant: "secondary", size: "full", className: "sm:w-auto" })}>
+                {t.common.viewPlans}
+              </Link>
+            ) : null}
+          </div>
+
+          {canExportCsv ? (
+            <form aria-label={t.pages.invoices.exportTitle} action="/api/export/invoices.csv" method="get" className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+              <FilterInput name="from" label={t.pages.invoices.exportFrom} type="date" defaultValue={defaultExportRange.from} />
+              <FilterInput name="to" label={t.pages.invoices.exportTo} type="date" defaultValue={defaultExportRange.to} />
+              <label className="min-w-0">
+                <span className="text-sm font-medium text-zinc-800">{t.common.status}</span>
+                <select name="status" defaultValue="" className="mt-1 min-h-11 w-full rounded-md border border-zinc-300 px-3 text-sm">
+                  <option value="">{t.common.all}</option>
+                  {invoiceStatuses.map((status) => (
+                    <option key={status.value} value={status.value}>
+                      {t.statuses[status.value]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="min-w-0">
+                <span className="text-sm font-medium text-zinc-800">{t.common.client}</span>
+                <select name="clientId" defaultValue="" className="mt-1 min-h-11 w-full rounded-md border border-zinc-300 px-3 text-sm">
+                  <option value="">{t.common.allFemale}</option>
+                  {communities?.map((community) => (
+                    <option key={community.id} value={community.id}>
+                      {community.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <div className="flex items-end">
+                <button className={buttonClass({ variant: "primary", size: "full" })}>{t.pages.invoices.exportCsv}</button>
+              </div>
+            </form>
+          ) : null}
+        </details>
+      </div>
 
       {invoices.length ? (
-        <div className="grid gap-3 sm:hidden">
-          {invoices.map((invoice) => (
-            <article key={invoice.id} className="min-w-0 rounded-lg border border-zinc-200 bg-white p-4 shadow-sm">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <h2 className="[overflow-wrap:anywhere] text-base font-semibold text-zinc-950">{invoice.invoice_number}</h2>
-                  <p className="mt-1 [overflow-wrap:anywhere] text-sm text-zinc-700">{invoice.communities?.name ?? "-"}</p>
-                  <p className="mt-1 text-xs text-zinc-500">
-                    {t.months[invoice.month - 1]} {invoice.year}
-                  </p>
-                </div>
-                <div className="shrink-0 text-right">
-                  <p className="text-sm font-semibold text-zinc-950">{money(invoice.total)}</p>
-                  <div className="mt-2">
-                    <StatusBadge status={invoice.status} labels={t.statuses} />
+        <ul className="divide-y divide-zinc-200 border-y border-zinc-200">
+          {invoices.map((invoice) => {
+            const draft = invoice.status === "draft";
+            const url = `/invoices/${invoice.id}`;
+            return (
+              <li key={invoice.id} className="py-4">
+                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 md:grid-cols-[minmax(0,2fr)_auto_minmax(9rem,1fr)_auto]">
+                  <div className="min-w-0 [overflow-wrap:anywhere]">
+                    <h2 className="font-semibold">
+                      <Link className="hover:text-blue-700 hover:underline" href={`${url}/${draft ? "edit" : "print"}`}>
+                        {invoice.communities?.name || t.common.unnamedClient}
+                      </Link>
+                    </h2>
+                    <p className="mt-1 text-sm text-zinc-600">{invoice.invoice_number} · {t.months[invoice.month - 1]} {invoice.year}</p>
+                  </div>
+                  <div className="text-right md:order-3">
+                    <p className="font-semibold tabular-nums">{money(invoice.total)}</p>
+                  </div>
+                  <div className="md:order-2"><StatusBadge status={invoice.status} labels={t.statuses} /></div>
+                  <div className="flex flex-wrap justify-end gap-x-4 text-sm font-medium text-blue-700 md:order-4">
+                    {canCopy && <Link href={`/invoices/new?copy=${invoice.id}`} className="py-2 hover:underline">{t.common.duplicate}</Link>}
+                    <Link href={`${url}/${draft ? "edit" : "print"}`} className="py-2 hover:underline">{draft ? t.common.edit : t.common.print}</Link>
                   </div>
                 </div>
-              </div>
-              <div className="mt-4 grid grid-cols-2 gap-2">
-                <Link href={`/invoices/${invoice.id}/print`} className={buttonClass({ variant: "print", size: "full" })}>
-                  {t.common.print}
-                </Link>
-                {invoice.status === "draft" ? (
-                  <Link href={`/invoices/${invoice.id}/edit`} className={buttonClass({ variant: "warning", size: "full" })}>
-                    {t.common.edit}
-                  </Link>
-                ) : (
-                  <p className="rounded-md bg-zinc-50 px-3 py-2 text-sm text-zinc-600">
-                    Esta factura ya ha sido emitida y no puede modificarse directamente para preservar la trazabilidad.
-                  </p>
+                {(draft || invoice.status === "issued") && (
+                  <details>
+                    <summary className="cursor-pointer py-2 text-sm font-medium text-zinc-600 hover:text-blue-700">
+                      {draft ? (es ? "Emitir, imprimir o eliminar" : "Issue, print or delete") : (es ? "Anular factura" : "Cancel invoice")}
+                      <span className="sr-only"> {invoice.invoice_number}</span>
+                    </summary>
+                    {draft ? (
+                      <div className="flex flex-wrap items-center gap-3 py-2">
+                        <ConfirmForm action={issueInvoiceAction} id={invoice.id} variant="primary"
+                          label={es ? "Emitir factura" : "Issue invoice"}
+                          message={es ? `¿Emitir la factura ${invoice.invoice_number} por ${money(invoice.total)}? Ya no podrás editarla.`
+                            : `Issue invoice ${invoice.invoice_number} for ${money(invoice.total)}? You won't be able to edit it afterwards.`} />
+                        <Link href={`${url}/print`} className={buttonClass({ variant: "secondary", size: "sm" })}>{t.common.print}</Link>
+                        <ConfirmForm action={deleteInvoiceAction} id={invoice.id} label={t.common.delete}
+                          message={t.pages.invoices.deleteConfirm} fields={{ redirect_path: "/invoices" }} />
+                      </div>
+                    ) : (
+                      <form action={cancelInvoiceAction} className="flex flex-wrap items-end gap-3 py-2">
+                        <p className="w-full text-sm text-zinc-600">
+                          {es ? "Esta factura ya ha sido emitida y no puede modificarse directamente." : "This invoice has been issued and can no longer be edited."}
+                        </p>
+                        <input type="hidden" name="id" value={invoice.id} />
+                        <label className="min-w-0 text-sm font-medium">
+                          {es ? "Motivo de anulación" : "Reason for cancellation"}
+                          <input name="reason" required className="mt-1 block min-h-11 w-full rounded-md border border-zinc-300 px-3" />
+                        </label>
+                        <button className={buttonClass({ variant: "danger" })}>{es ? "Anular factura" : "Cancel invoice"}</button>
+                      </form>
+                    )}
+                  </details>
                 )}
-                {invoice.status === "draft" ? (
-                  <form action={issueInvoiceAction}>
-                    <input type="hidden" name="id" value={invoice.id} />
-                    <button className={buttonClass({ variant: "success", size: "full" })}>Emitir factura</button>
-                  </form>
-                ) : null}
-                {invoice.status === "issued" ? <CancelInvoiceForm id={invoice.id} full /> : null}
-                {invoice.status === "draft" ? (
-                  <ConfirmForm
-                    action={deleteInvoiceAction}
-                    id={invoice.id}
-                    label={t.common.delete}
-                    message={t.pages.invoices.deleteConfirm}
-                    fields={{ redirect_path: "/invoices" }}
-                    className="w-full"
-                  />
-                ) : null}
-              </div>
-            </article>
-          ))}
-        </div>
-      ) : (
-        <div className="rounded-lg border border-zinc-200 bg-white px-4 py-10 text-center text-sm text-zinc-500 sm:hidden">
-          {t.pages.invoices.empty}
-        </div>
+              </li>
+            );
+          })}
+        </ul>
+      ) : !error && (
+        <p className="border-t border-zinc-200 py-8 text-zinc-600">
+          {filtered ? t.pages.invoices.empty : noClients ? t.pages.invoices.noClient : t.pages.dashboard.noInvoices}
+        </p>
       )}
-
-      <div tabIndex={0} role="region" aria-label={t.pages.invoices.title} className="table-scroll hidden rounded-md border border-zinc-200 bg-white sm:block">
-        <table className="min-w-full divide-y divide-zinc-200">
-          <thead className="bg-zinc-50 text-left text-xs font-semibold uppercase tracking-wide text-zinc-500">
-            <tr>
-              <th scope="col" className="px-4 py-3">{t.common.number}</th>
-              <th scope="col" className="px-4 py-3">{t.common.client}</th>
-              <th scope="col" className="px-4 py-3">{t.common.period}</th>
-              <th scope="col" className="px-4 py-3">{t.common.total}</th>
-              <th scope="col" className="px-4 py-3">{t.common.status}</th>
-              <th scope="col" className="px-4 py-3 text-right">{t.common.actions}</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-zinc-100">
-            {invoices.length ? (
-              invoices.map((invoice) => (
-                <tr key={invoice.id}>
-                  <td className="px-4 py-3 font-medium">{invoice.invoice_number}</td>
-                  <td className="px-4 py-3 text-sm text-zinc-700">{invoice.communities?.name ?? "-"}</td>
-                  <td className="px-4 py-3 text-sm text-zinc-600">
-                    {t.months[invoice.month - 1]} {invoice.year}
-                  </td>
-                  <td className="px-4 py-3 text-sm font-medium">{money(invoice.total)}</td>
-                  <td className="px-4 py-3">
-                    <StatusBadge status={invoice.status} labels={t.statuses} />
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    <div className="flex flex-wrap justify-end gap-2">
-                      <Link href={`/invoices/${invoice.id}/print`} className={buttonClass({ variant: "print", size: "sm" })}>
-                        {t.common.print}
-                      </Link>
-                      {invoice.status === "draft" ? (
-                        <Link href={`/invoices/${invoice.id}/edit`} className={buttonClass({ variant: "warning", size: "sm" })}>
-                          {t.common.edit}
-                        </Link>
-                      ) : null}
-                      {invoice.status === "draft" ? (
-                        <form action={issueInvoiceAction} className="inline">
-                          <input type="hidden" name="id" value={invoice.id} />
-                          <button className={buttonClass({ variant: "success", size: "sm" })}>Emitir factura</button>
-                        </form>
-                      ) : null}
-                      {invoice.status === "issued" ? <CancelInvoiceForm id={invoice.id} /> : null}
-                      {invoice.status === "draft" ? (
-                        <ConfirmForm
-                          action={deleteInvoiceAction}
-                          id={invoice.id}
-                          label={t.common.delete}
-                          message={t.pages.invoices.deleteConfirm}
-                          fields={{ redirect_path: "/invoices" }}
-                        />
-                      ) : null}
-                    </div>
-                    {invoice.status !== "draft" ? (
-                      <p className="mt-2 max-w-sm text-right text-xs leading-5 text-zinc-500">
-                        Esta factura ya ha sido emitida y no puede modificarse directamente para preservar la trazabilidad.
-                      </p>
-                    ) : null}
-                  </td>
-                </tr>
-              ))
-            ) : (
-              <tr>
-                <td colSpan={6} className="px-4 py-10 text-center text-sm text-zinc-500">
-                  {t.pages.invoices.empty}
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
     </div>
-  );
-}
-
-function CancelInvoiceForm({ id, full = false }: { id: string; full?: boolean }) {
-  return (
-    <form action={cancelInvoiceAction} className={full ? "col-span-2 grid gap-2" : "inline-flex max-w-xs gap-2"}>
-      <input type="hidden" name="id" value={id} />
-      <input
-        name="reason"
-        aria-label="Motivo de anulación"
-        required
-        placeholder="Motivo"
-        className="min-h-10 rounded-md border border-zinc-300 px-3 text-sm"
-      />
-      <button className={buttonClass({ variant: "danger", size: full ? "full" : "sm" })}>Anular factura</button>
-    </form>
   );
 }
 
@@ -330,7 +254,7 @@ function FilterInput({
   type?: string;
 }) {
   return (
-    <label>
+    <label className="min-w-0">
       <span className="text-sm font-medium text-zinc-800">{label}</span>
       <input
         name={name}

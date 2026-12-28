@@ -176,7 +176,8 @@ integrationTest("company logo storage blocks cross-user writes and deletes", asy
   const ownerA = await signIn(userA, "SECURITY_TEST_USER_A_EMAIL", "SECURITY_TEST_USER_A_PASSWORD");
   const ownerB = await signIn(userB, "SECURITY_TEST_USER_B_EMAIL", "SECURITY_TEST_USER_B_PASSWORD");
   const objectPath = `${ownerA}/${randomUUID()}.png`;
-  const pngBytes = Buffer.from("89504e470d0a1a0a0000000d49484452", "hex");
+  // Both accounts need logo access so cross-user checks exercise ownership.
+  const pngBytes = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=", "base64");
 
   assert.notEqual(ownerA, ownerB);
 
@@ -186,6 +187,9 @@ integrationTest("company logo storage blocks cross-user writes and deletes", asy
       upsert: false,
     });
     assert.ifError(uploadOwnError);
+    const { data: downloaded, error: downloadError } = await userA.storage.from("company-logos").download(objectPath);
+    assert.ifError(downloadError);
+    assert.deepEqual(Buffer.from(await downloaded.arrayBuffer()), pngBytes);
 
     const { error: crossUploadError } = await userB.storage
       .from("company-logos")

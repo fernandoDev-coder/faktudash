@@ -1,17 +1,18 @@
 "use client";
 
-import { buttonClass } from "@/components/button-styles";
+import { buttonClass, type ButtonVariant } from "@/components/button-styles";
 
 type ConfirmFormProps = {
   action: (formData: FormData) => Promise<void>;
   id: string;
   label: string;
   message: string;
+  variant?: ButtonVariant;
   className?: string;
   fields?: Record<string, string>;
 };
 
-export function ConfirmForm({ action, id, label, message, className = "", fields }: ConfirmFormProps) {
+export function ConfirmForm({ action, id, label, message, className = "", variant = "danger", fields }: ConfirmFormProps) {
   return (
     <form
       action={action}
@@ -28,7 +29,7 @@ export function ConfirmForm({ action, id, label, message, className = "", fields
         : null}
       <button
         type="submit"
-        className={buttonClass({ variant: "danger", size: "sm", className })}
+        className={buttonClass({ variant, size: "sm", className })}
       >
         {label}
       </button>
