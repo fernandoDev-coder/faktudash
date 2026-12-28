@@ -60,7 +60,7 @@ export default async function BillingSettingsPage({
         </section>
       ) : null}
 
-      <section className="grid gap-4 lg:grid-cols-4">
+      <section className="grid grid-cols-2 gap-x-5 lg:grid-cols-4">
         <Metric label={t.common.clients} value={`${clients}${limits.clients === null ? "" : ` / ${limits.clients}`}`} />
         <Metric
           label={t.pages.billing.documentsThisMonth}
@@ -111,7 +111,7 @@ export default async function BillingSettingsPage({
           />
         </div>
 
-        <div className="rounded-lg border border-zinc-200 bg-white p-5">
+        <div className="min-w-0 border-t border-zinc-200 py-5 [overflow-wrap:anywhere]">
           <p className="text-sm text-zinc-600">{t.pages.billing.currentStatus}</p>
           <p className="mt-1 text-lg font-semibold text-zinc-950">
             {hasPaidPlan ? `${getPlanLabel(effectivePlan, t.pages.billing.premiumTitle)} ${t.pages.billing.activeSuffix}` : t.pages.billing.freePlan}
@@ -145,7 +145,7 @@ export default async function BillingSettingsPage({
 
 function Metric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg border border-zinc-200 bg-white p-5">
+    <div className="min-w-0 border-t border-zinc-200 py-5 [overflow-wrap:anywhere]">
       <p className="text-sm text-zinc-500">{label}</p>
       <p className="mt-2 text-2xl font-semibold text-zinc-950">{value}</p>
     </div>

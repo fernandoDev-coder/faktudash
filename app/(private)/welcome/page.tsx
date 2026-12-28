@@ -62,52 +62,43 @@ export default async function WelcomePage() {
       done: hasInvoice,
       cta: hasClient ? t.pages.welcome.invoiceCta : t.pages.welcome.invoiceNeedsClient,
     },
-    {
-      title: t.pages.welcome.printTitle,
-      description: t.pages.welcome.printDescription,
-      href: latestInvoice?.id ? `/invoices/${latestInvoice.id}/print` : "/invoices",
-      done: hasInvoice,
-      cta: latestInvoice?.id ? t.pages.welcome.printCta : t.pages.welcome.viewInvoices,
-    },
   ];
 
+  const next = checklist.findIndex((step) => !step.done);
   return (
-    <div className="mx-auto max-w-4xl space-y-8">
-      <section className="rounded-lg border border-zinc-200 bg-white p-5 sm:p-8">
-        <p className="text-sm font-medium uppercase tracking-[0.18em] text-zinc-500">{t.pages.welcome.eyebrow}</p>
-        <h1 className="mt-3 text-2xl font-semibold text-zinc-950 sm:text-3xl">{t.pages.welcome.title}</h1>
-        <p className="mt-3 max-w-2xl text-sm leading-6 text-zinc-600">
+    <div className="mx-auto max-w-3xl space-y-8">
+      <header>
+        <h1 className="text-3xl font-semibold tracking-tight">{t.pages.welcome.title}</h1>
+        <p className="mt-3 text-sm leading-6 text-zinc-600">
           {profile?.is_super_admin ? t.pages.welcome.adminDescription : t.pages.welcome.description}
         </p>
-        <div className="mt-6 grid gap-3 sm:flex sm:flex-wrap">
-          <Link href="/dashboard" className={buttonClass({ variant: "secondary", size: "full", className: "sm:w-auto" })}>
-            {t.pages.welcome.dashboard}
-          </Link>
-          <form action={completeOnboardingAction} className="sm:inline">
-            <FormButton pendingText={t.common.saving} variant="primary" className="w-full sm:w-auto">
-              {t.pages.welcome.complete}
-            </FormButton>
-          </form>
-        </div>
-      </section>
-
-      <section className="grid gap-4 md:grid-cols-2">
-        {checklist.map((item) => (
-          <article key={item.title} className="rounded-lg border border-zinc-200 bg-white p-5 sm:p-6">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-zinc-500">
-              {item.done ? t.pages.welcome.done : t.pages.welcome.pending}
-            </p>
-            <h2 className="mt-3 text-lg font-semibold text-zinc-950">{item.title}</h2>
-            <p className="mt-2 text-sm leading-6 text-zinc-600">{item.description}</p>
-            <Link
-              href={item.href}
-              className={buttonClass({ variant: item.done ? "secondary" : "primary", className: "mt-5 w-full" })}
-            >
-              {item.cta}
-            </Link>
-          </article>
+      </header>
+      <ol className="divide-y divide-zinc-200 border-y border-zinc-200">
+        {checklist.map((item, index) => (
+          <li key={item.title} className="flex items-start gap-4 py-6">
+            <span className="mt-0.5 font-semibold text-blue-700" aria-hidden="true">{item.done ? "✓" : index + 1}</span>
+            <div className="flex min-w-0 flex-1 flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h2 className="font-semibold">{item.title}{item.done && <span className="sr-only"> · {t.pages.welcome.done}</span>}</h2>
+                <p className="mt-1 text-sm leading-6 text-zinc-600">{item.description}</p>
+              </div>
+              <Link href={item.href} className={buttonClass({ variant: index === next ? "primary" : "ghost", className: "sm:shrink-0" })}>
+                {item.cta}
+              </Link>
+            </div>
+          </li>
         ))}
-      </section>
+      </ol>
+      {latestInvoice?.id && (
+        <Link href={`/invoices/${latestInvoice.id}/print`} className="inline-block py-2 text-sm font-medium text-blue-700 hover:underline">
+          {t.pages.welcome.printCta}
+        </Link>
+      )}
+      <form action={completeOnboardingAction}>
+        <FormButton pendingText={t.common.saving} variant={next === -1 ? "primary" : "secondary"}>
+          {t.pages.welcome.complete}
+        </FormButton>
+      </form>
     </div>
   );
 }

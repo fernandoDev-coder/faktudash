@@ -138,15 +138,7 @@ export function CreateMonthForm({
     >
       <input type="hidden" name="confirm_duplicates" value={confirmDuplicates} />
       <input type="hidden" name="operation_id" value={operationId ?? ""} />
-      <section className="rounded-md border border-blue-200 bg-blue-50 p-4 text-sm text-blue-950">
-        <p className="font-semibold">{labels.previewTitle}</p>
-        <p className="mt-1">
-          {selectedIds.length} {labels.selectedFor} {months[month - 1]} {year}.
-          {duplicateCount > 0 ? ` ${duplicateCount} ${labels.alreadyHaveInvoice}` : ""}
-        </p>
-      </section>
-
-      <div className="grid gap-4 rounded-md border border-zinc-200 bg-white p-4 md:grid-cols-2">
+      <div className="grid grid-cols-2 items-end gap-4 md:grid-cols-[10rem_7rem_1fr]">
         <label>
           <span className="text-sm font-medium text-zinc-800">{monthLabel}</span>
           <select
@@ -181,9 +173,13 @@ export function CreateMonthForm({
             className="mt-1 min-h-11 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm"
           />
         </label>
+        <p role="status" className="col-span-2 text-sm text-zinc-600 md:col-span-1 md:pb-3">
+          {selectedIds.length} {labels.selectedFor} {months[month - 1]} {year}.
+          {duplicateCount > 0 ? ` ${duplicateCount} ${labels.alreadyHaveInvoice}` : ""}
+        </p>
       </div>
 
-      <div tabIndex={0} role="region" aria-label={labels.previewTitle} className="table-scroll rounded-md border border-zinc-200 bg-white">
+      <div tabIndex={0} role="region" aria-label={labels.previewTitle} className="table-scroll border-y border-zinc-200">
         <table className="block min-w-full divide-y divide-zinc-200 sm:table">
           <thead className="hidden bg-zinc-50 text-left text-xs font-semibold uppercase tracking-wide text-zinc-500 sm:table-header-group">
             <tr>

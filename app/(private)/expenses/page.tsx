@@ -90,7 +90,7 @@ export default async function ExpensesPage({
         </form>
 
         <section className="min-w-0 space-y-4">
-          <form className="grid gap-3 rounded-lg border border-zinc-200 bg-white p-4 shadow-sm sm:grid-cols-[1fr_1fr_auto]">
+          <form className="grid gap-3 border-y border-zinc-200 py-4 sm:grid-cols-[1fr_1fr_auto]">
             <label>
               <span className="text-sm font-medium text-zinc-800">{labels.year}</span>
               <input

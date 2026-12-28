@@ -87,7 +87,7 @@ export default async function RootLayout({
         <ExperienceTools
           labels={{
             ...t.experience,
-            home: locale === "es" ? "Inicio" : "Home",
+            home: locale === "es" ? "Portada" : "Home",
             pricing: t.common.pricing,
             dashboard: t.nav.dashboard,
             clients: t.nav.clients,

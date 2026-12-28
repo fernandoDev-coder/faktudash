@@ -98,7 +98,6 @@ h1, h2, h3 { text-wrap: balance; }
 html { scroll-padding-block: 5rem 6rem; }
 button, a, input, select, textarea { touch-action: manipulation; }
 th, td { font-variant-numeric: tabular-nums; }
-.invoice-preview > div { border-top: 4px solid #1d4ed8; }
 .home-intro h1 { letter-spacing: -0.035em; }
 
 .skip-link {
@@ -242,14 +241,10 @@ textarea::placeholder {
 }
 
 .experience-tools {
-  position: fixed;
-  right: max(1rem, env(safe-area-inset-right));
-  bottom: max(1rem, env(safe-area-inset-bottom));
+  position: relative;
   z-index: 60;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0.75rem;
+  align-self: flex-end;
+  margin: 1rem max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom));
 }
 
 .tool-dismiss-layer {
@@ -262,43 +257,19 @@ textarea::placeholder {
   background: transparent;
 }
 
-.tool-fab-row {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
 .tool-fab {
-  display: grid;
-  width: 3.25rem;
-  height: 3.25rem;
-  place-items: center;
-  border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--border));
-  border-radius: 999px;
-  background: #1d4ed8;
-  color: #fff;
-  transition: transform var(--motion-base) var(--ease-out), background-color var(--motion-fast) ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding-inline: 0.75rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
 }
 
-.tool-fab:hover {
-  transform: translateY(-2px) rotate(4deg) scale(1.04);
-  background: #1e40af;
-}
-
-.tool-fab:active {
-  transform: scale(0.96);
-}
-
-.tool-fab-secondary {
-  border-color: var(--border);
-  background: var(--surface);
-  color: var(--accent);
-}
-
-.tool-fab-secondary:hover {
-  background: var(--surface-subtle);
-  color: var(--accent-strong);
-}
+.tool-fab:hover { color: var(--accent); }
 
 .tool-fab svg,
 .tool-menu svg,
@@ -308,6 +279,9 @@ textarea::placeholder {
 }
 
 .tool-menu {
+  position: absolute;
+  bottom: calc(100% + 0.5rem);
+  right: 0;
   width: min(20rem, calc(100vw - 2rem));
   overflow: hidden;
   border: 1px solid var(--border);
@@ -553,47 +527,6 @@ kbd {
   }
 }
 
-.hero-slide-in-left,
-.hero-slide-in-right {
-  animation-duration: 720ms;
-  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-  animation-fill-mode: both;
-  will-change: transform, opacity;
-}
-
-.hero-slide-in-left {
-  animation-name: hero-slide-from-left;
-}
-
-.hero-slide-in-right {
-  animation-name: hero-slide-from-right;
-  animation-delay: 120ms;
-}
-
-@keyframes hero-slide-from-left {
-  from {
-    opacity: 0;
-    transform: translate3d(-56px, 0, 0);
-  }
-
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-@keyframes hero-slide-from-right {
-  from {
-    opacity: 0;
-    transform: translate3d(56px, 0, 0);
-  }
-
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -606,13 +539,6 @@ kbd {
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
-  }
-
-  .hero-slide-in-left,
-  .hero-slide-in-right {
-    animation: none;
-    opacity: 1;
-    transform: none;
   }
 }
 
@@ -640,7 +566,7 @@ kbd {
 @media screen {
   .bg-white, .bg-white\/95 { background-color: var(--surface); }
   :root:not([data-theme="dark"]) .bg-zinc-50 { background-color: var(--background); }
-  body { padding-bottom: calc(5rem + env(safe-area-inset-bottom)); }
+
 }
 textarea { max-height: 24rem; overflow-y: auto; }
 .tool-notice { position: fixed; bottom: 5.5rem; right: 1rem; max-width: calc(100vw - 2rem); z-index: 80; padding: .75rem; background: var(--surface); border: 1px solid var(--border); border-radius: .5rem; }
@@ -654,9 +580,6 @@ textarea { max-height: 24rem; overflow-y: auto; }
 @media screen and (max-width: 639px) {
   html { scrollbar-gutter: auto; }
   .field-control, input:not([type="hidden"]), select, textarea { font-size: 16px; }
-  .hero-slide-in-left, .hero-slide-in-right { animation: none; opacity: 1; transform: none; will-change: auto; }
-  .experience-tools { bottom: max(0.75rem, env(safe-area-inset-bottom)); right: max(0.75rem, env(safe-area-inset-right)); }
-  .tool-fab { width: 2.75rem; height: 2.75rem; }
   .tool-menu kbd, .command-hint { display: none; }
   .command-palette { margin-top: 1rem; }
   .command-results { max-height: 45vh; max-height: 45dvh; }

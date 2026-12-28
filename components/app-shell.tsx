@@ -9,8 +9,8 @@ import type { Locale } from "@/lib/i18n-config";
 
 const navItems = [
   { href: "/dashboard", key: "dashboard" },
-  { href: "/clients", key: "clients" },
   { href: "/invoices", key: "invoices" },
+  { href: "/clients", key: "clients" },
   { href: "/budgets", key: "budgets" },
   { href: "/expenses", key: "expenses" },
   { href: "/settings/company", key: "company" },
@@ -38,7 +38,7 @@ export function AppShell({
   const languageLabels = { language: t.common.language, es: t.common.spanish, en: t.common.english };
 
   return (
-    <div className="min-h-screen bg-zinc-50 text-zinc-950">
+    <div className="flex-1 bg-zinc-50 text-zinc-950">
       <aside className="fixed inset-y-0 left-0 hidden w-64 overflow-y-auto border-r border-zinc-200 bg-white px-5 pb-36 pt-6 lg:block print:hidden">
         <BrandLogo href="/dashboard" />
         <div className="mt-5">
@@ -79,7 +79,7 @@ export function AppShell({
       </header>
 
       <main id="main-content" tabIndex={-1} className="min-w-0 lg:pl-64 print:p-0">
-        <div className="mx-auto max-w-6xl min-w-0 px-4 pb-24 pt-5 sm:px-6 sm:py-8 lg:px-8 print:max-w-none print:p-0">{children}</div>
+        <div className="mx-auto max-w-6xl min-w-0 px-4 pb-4 pt-5 sm:px-6 sm:py-8 lg:px-8 print:max-w-none print:p-0">{children}</div>
       </main>
     </div>
   );

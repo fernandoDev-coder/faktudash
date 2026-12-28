@@ -44,65 +44,72 @@ export default async function BudgetsPage({
   const { data, error } = await query;
   const budgets = (data ?? []) as InvoiceWithCommunity[];
 
+  const filtered = Boolean(filters.year || filters.month || filters.community || filters.status);
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold">{t.pages.budgets.title}</h1>
+          <h1 className="text-3xl font-semibold tracking-tight">{t.pages.budgets.title}</h1>
           <p className="mt-1 text-sm text-zinc-600">{t.pages.budgets.description}</p>
         </div>
         <div className="grid gap-2 sm:flex">
           <Link href="/budgets/new" className={buttonClass({ variant: "primary", size: "full", className: "sm:w-auto" })}>
-            {t.common.create}
+            {t.pages.dashboard.createBudget}
           </Link>
         </div>
       </div>
       <Message text={filters.message ?? error?.message} />
 
-      <form className="grid gap-3 rounded-md border border-zinc-200 bg-white p-4 md:grid-cols-5">
-        <FilterInput name="year" label={t.common.year} type="number" defaultValue={filters.year} />
-        <label>
-          <span className="text-sm font-medium text-zinc-800">{t.common.month}</span>
-          <select name="month" defaultValue={filters.month ?? ""} className="mt-1 min-h-11 w-full rounded-md border border-zinc-300 px-3 text-sm">
-            <option value="">{t.common.all}</option>
-            {t.months.map((name, index) => (
-              <option key={name} value={index + 1}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          <span className="text-sm font-medium text-zinc-800">{t.common.client}</span>
-          <select name="community" defaultValue={filters.community ?? ""} className="mt-1 min-h-11 w-full rounded-md border border-zinc-300 px-3 text-sm">
-            <option value="">{t.common.allFemale}</option>
-            {communities?.map((community) => (
-              <option key={community.id} value={community.id}>
-                {community.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          <span className="text-sm font-medium text-zinc-800">{t.common.status}</span>
-          <select name="status" defaultValue={filters.status ?? ""} className="mt-1 min-h-11 w-full rounded-md border border-zinc-300 px-3 text-sm">
-            <option value="">{t.common.all}</option>
-            {invoiceStatuses.map((status) => (
-              <option key={status.value} value={status.value}>
-                {t.statuses[status.value]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <div className="flex items-end">
-          <button className={buttonClass({ variant: "secondary", size: "full" })}>{t.common.filter}</button>
-        </div>
-      </form>
+      <details open={filtered}>
+        <summary className="cursor-pointer py-3 text-sm font-medium hover:text-blue-700">
+          {locale === "es" ? "Filtros" : "Filters"}
+        </summary>
+        <form aria-label={t.common.filter} className="grid gap-3 py-3 sm:grid-cols-2 xl:grid-cols-5">
+          <FilterInput name="year" label={t.common.year} type="number" defaultValue={filters.year} />
+          <label>
+            <span className="text-sm font-medium text-zinc-800">{t.common.month}</span>
+            <select name="month" defaultValue={filters.month ?? ""} className="mt-1 min-h-11 w-full rounded-md border border-zinc-300 px-3 text-sm">
+              <option value="">{t.common.all}</option>
+              {t.months.map((name, index) => (
+                <option key={name} value={index + 1}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            <span className="text-sm font-medium text-zinc-800">{t.common.client}</span>
+            <select name="community" defaultValue={filters.community ?? ""} className="mt-1 min-h-11 w-full rounded-md border border-zinc-300 px-3 text-sm">
+              <option value="">{t.common.allFemale}</option>
+              {communities?.map((community) => (
+                <option key={community.id} value={community.id}>
+                  {community.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            <span className="text-sm font-medium text-zinc-800">{t.common.status}</span>
+            <select name="status" defaultValue={filters.status ?? ""} className="mt-1 min-h-11 w-full rounded-md border border-zinc-300 px-3 text-sm">
+              <option value="">{t.common.all}</option>
+              {invoiceStatuses.map((status) => (
+                <option key={status.value} value={status.value}>
+                  {t.statuses[status.value]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="flex items-end">
+            <button className={buttonClass({ variant: "secondary", size: "full" })}>{t.common.filter}</button>
+          </div>
+        </form>
+        {filtered && <Link href="/budgets" className="text-sm text-blue-700 underline">{locale === "es" ? "Quitar filtros" : "Clear filters"}</Link>}
+      </details>
 
       {budgets.length ? (
-        <div className="grid gap-3 sm:hidden">
+        <div className="divide-y divide-zinc-200 border-y border-zinc-200 sm:hidden">
           {budgets.map((budget) => (
-            <article key={budget.id} className="min-w-0 rounded-lg border border-zinc-200 bg-white p-4 shadow-sm">
+            <article key={budget.id} className="min-w-0 py-5">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <h2 className="[overflow-wrap:anywhere] text-base font-semibold text-zinc-950">{budget.invoice_number}</h2>
@@ -119,10 +126,10 @@ export default async function BudgetsPage({
                 </div>
               </div>
               <div className="mt-4 grid grid-cols-2 gap-2">
-                <Link href={`/budgets/${budget.id}/print`} className={buttonClass({ variant: "print", size: "full" })}>
+                <Link href={`/budgets/${budget.id}/print`} className={buttonClass({ variant: "ghost", size: "full" })}>
                   {t.common.print}
                 </Link>
-                <Link href={`/budgets/${budget.id}/edit`} className={buttonClass({ variant: "warning", size: "full" })}>
+                <Link href={`/budgets/${budget.id}/edit`} className={buttonClass({ variant: "secondary", size: "full" })}>
                   {t.common.edit}
                 </Link>
                 <ConfirmForm
@@ -143,7 +150,7 @@ export default async function BudgetsPage({
         </div>
       )}
 
-      <div tabIndex={0} role="region" aria-label={t.pages.budgets.title} className="table-scroll hidden rounded-md border border-zinc-200 bg-white sm:block">
+      <div tabIndex={0} role="region" aria-label={t.pages.budgets.title} className="table-scroll hidden border-y border-zinc-200 sm:block">
         <table className="min-w-full divide-y divide-zinc-200">
           <thead className="bg-zinc-50 text-left text-xs font-semibold uppercase tracking-wide text-zinc-500">
             <tr>
@@ -170,10 +177,10 @@ export default async function BudgetsPage({
                   </td>
                   <td className="px-4 py-3 text-right">
                     <div className="flex flex-wrap justify-end gap-2">
-                      <Link href={`/budgets/${budget.id}/print`} className={buttonClass({ variant: "print", size: "sm" })}>
+                      <Link href={`/budgets/${budget.id}/print`} className={buttonClass({ variant: "ghost", size: "sm" })}>
                         {t.common.print}
                       </Link>
-                      <Link href={`/budgets/${budget.id}/edit`} className={buttonClass({ variant: "warning", size: "sm" })}>
+                      <Link href={`/budgets/${budget.id}/edit`} className={buttonClass({ variant: "secondary", size: "sm" })}>
                         {t.common.edit}
                       </Link>
                       <ConfirmForm

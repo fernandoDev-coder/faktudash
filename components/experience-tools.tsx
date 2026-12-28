@@ -171,6 +171,7 @@ export function ExperienceTools({ labels }: { labels: ExperienceLabels }) {
 
   function scrollToTop() {
     setToolsOpen(false);
+    document.getElementById("main-content")?.focus({ preventScroll: true });
     window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
   }
 
@@ -213,6 +214,10 @@ export function ExperienceTools({ labels }: { labels: ExperienceLabels }) {
               <span>{theme === "dark" ? labels.lightMode : labels.darkMode}</span>
               <kbd>Alt T</kbd>
             </button>
+            <button type="button" onClick={scrollToTop}>
+              <Icon name="arrowUp" />
+              <span>{labels.backToTop}</span>
+            </button>
             <button type="button" onClick={sharePage}>
               <Icon name="share" />
               <span>{labels.share}</span>
@@ -220,27 +225,17 @@ export function ExperienceTools({ labels }: { labels: ExperienceLabels }) {
           </div>
         ) : null}
 
-        <div className="tool-fab-row">
-          <button
-            type="button"
-            className="tool-fab tool-fab-secondary"
-            aria-label={labels.backToTop}
-            title={labels.backToTop}
-            onClick={scrollToTop}
-          >
-            <Icon name="arrowUp" />
-          </button>
-          <button
-            type="button"
-            className="tool-fab"
-            ref={toolsButtonRef}
-            aria-label={toolsOpen ? labels.close : labels.tools}
-            aria-expanded={toolsOpen}
-            onClick={() => setToolsOpen((current) => !current)}
-          >
-            <Icon name={toolsOpen ? "close" : "spark"} />
-          </button>
-        </div>
+        <button
+          type="button"
+          className="tool-fab"
+          ref={toolsButtonRef}
+          aria-label={toolsOpen ? labels.close : labels.tools}
+          aria-expanded={toolsOpen}
+          onClick={() => setToolsOpen((current) => !current)}
+        >
+          <Icon name={toolsOpen ? "close" : "spark"} />
+          {toolsOpen ? labels.close : labels.tools}
+        </button>
       </div>
 
           <dialog

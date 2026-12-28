@@ -11,10 +11,10 @@ import { createClient, requireUser } from "@/lib/supabase/server";
 export default async function NewInvoicePage({
   searchParams,
 }: {
-  searchParams: Promise<{ message?: string }>;
+  searchParams: Promise<{ message?: string; client?: string }>;
 }) {
   const user = await requireUser();
-  const { message } = await searchParams;
+  const { message, client } = await searchParams;
   const locale = await getLocale();
   const t = getDictionary(locale);
   const supabase = await createClient();
@@ -38,6 +38,8 @@ export default async function NewInvoicePage({
           <InvoiceForm ownerId={user.id}
             action={createInvoiceAction}
             communities={communities}
+            initialClientId={client}
+            key={client}
             documentType="invoice"
             suggestedNumber={suggestedNumber}
             labels={t.forms.document}

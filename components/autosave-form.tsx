@@ -118,7 +118,7 @@ export function AutosaveForm({ children, storageKey, savedLabel = "Borrador guar
       if (!blockedRef.current && !draft) writeDraft();
       onSubmit?.(event);
     }} onInput={(event) => { onInput?.(event); saveDraft(); }} onChange={saveDraft} autoComplete={autoComplete} className={className}>
-      <div className="flex flex-wrap items-center gap-3">
+      <div className={status || draft ? "flex flex-wrap items-center gap-3" : "hidden"}>
         <p className="autosave-status" aria-live="polite">{status}</p>
         {draft ? <button type="button" className="min-h-11 text-xs font-medium underline" onClick={restoreDraft}>
           {english ? "Restore draft" : "Recuperar borrador"}

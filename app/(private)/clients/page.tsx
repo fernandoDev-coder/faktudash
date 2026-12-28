@@ -24,17 +24,18 @@ export default async function ClientsPage({
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold">{t.pages.clients.title}</h1>
+          <h1 className="text-3xl font-semibold tracking-tight">{t.pages.clients.title}</h1>
           <p className="mt-1 text-sm text-zinc-600">{t.pages.clients.description}</p>
         </div>
         <Link href="/clients/new" className={buttonClass({ variant: "primary", size: "full", className: "sm:w-auto" })}>
-          {t.common.create}
+          {t.pages.dashboard.createClient}
         </Link>
       </div>
       <Message text={message ?? errorMessage} />
       <form className="grid max-w-xl gap-2 sm:flex">
         <input
           name="q"
+          aria-label={t.pages.clients.searchPlaceholder}
           defaultValue={q ?? ""}
           placeholder={t.pages.clients.searchPlaceholder}
           className="min-h-11 flex-1 rounded-md border border-zinc-300 bg-white px-3 text-sm"
@@ -43,9 +44,9 @@ export default async function ClientsPage({
       </form>
 
       {clients?.length ? (
-        <div className="grid gap-3 sm:hidden">
+        <div className="divide-y divide-zinc-200 border-y border-zinc-200 sm:hidden">
           {clients.map((client) => (
-            <article key={client.id} className="min-w-0 rounded-lg border border-zinc-200 bg-white p-4 shadow-sm">
+            <article key={client.id} className="min-w-0 py-5">
               <div className="min-w-0">
                 <h2 className="[overflow-wrap:anywhere] text-base font-semibold text-zinc-950">{client.name}</h2>
                 <dl className="mt-3 grid gap-2 text-sm">
@@ -55,7 +56,10 @@ export default async function ClientsPage({
                 </dl>
               </div>
               <div className="mt-4 grid grid-cols-2 gap-2">
-                <Link href={`/clients/${client.id}/edit`} className={buttonClass({ variant: "warning", size: "full" })}>
+                <Link href={`/invoices/new?client=${client.id}`} className="col-span-2 py-2 text-sm font-semibold text-blue-700 hover:underline">
+                  {t.pages.dashboard.createInvoice}
+                </Link>
+                <Link href={`/clients/${client.id}/edit`} className={buttonClass({ variant: "secondary", size: "full" })}>
                   {t.common.edit}
                 </Link>
                 <ConfirmForm
@@ -75,7 +79,7 @@ export default async function ClientsPage({
         </div>
       )}
 
-      <div tabIndex={0} role="region" aria-label={t.pages.clients.title} className="table-scroll hidden rounded-md border border-zinc-200 bg-white sm:block">
+      <div tabIndex={0} role="region" aria-label={t.pages.clients.title} className="table-scroll hidden border-y border-zinc-200 sm:block">
         <table className="min-w-full divide-y divide-zinc-200">
           <thead className="bg-zinc-50 text-left text-xs font-semibold uppercase tracking-wide text-zinc-500">
             <tr>
@@ -95,8 +99,11 @@ export default async function ClientsPage({
                   <td className="px-4 py-3 text-sm text-zinc-600">{client.city ?? "-"}</td>
                   <td className="px-4 py-3 text-sm text-zinc-600">{client.email ?? client.phone ?? "-"}</td>
                   <td className="px-4 py-3 text-right">
-                    <div className="flex justify-end gap-2">
-                      <Link href={`/clients/${client.id}/edit`} className={buttonClass({ variant: "warning", size: "sm" })}>
+                    <div className="flex flex-wrap items-center justify-end gap-3">
+                      <Link href={`/invoices/new?client=${client.id}`} className="py-2 text-sm font-semibold text-blue-700 hover:underline">
+                        {t.pages.dashboard.createInvoice}
+                      </Link>
+                      <Link href={`/clients/${client.id}/edit`} className={buttonClass({ variant: "secondary", size: "sm" })}>
                         {t.common.edit}
                       </Link>
                       <ConfirmForm

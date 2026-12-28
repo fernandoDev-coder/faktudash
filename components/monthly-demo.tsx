@@ -38,18 +38,20 @@ export function MonthlyDemo({ locale, labels, months }: { locale: string; labels
     setResult({ period: `${months[month - 1]} ${year}`, drafts });
   }
 
-  return <section id="monthly-demo" className="scroll-mt-48 space-y-5">
-    <h2 className="text-2xl font-semibold">{es ? "Simula el cierre mensual · Premium" : "Simulate monthly closing · Premium"}</h2>
-    <p className="text-sm text-zinc-600">{es ? "Datos ficticios. Los borradores simulados no son facturas válidas para uso fiscal. No se guarda información en el servidor." : "Fictional data. Simulated drafts are not valid tax invoices. No information is saved on the server."}</p>
-    <CreateMonthForm key={version} communities={communities} existingInvoices={[]} initialMonth={11} initialYear={2026}
+  return <section id="monthly-demo" className="space-y-5">
+    <h2 className="text-2xl font-semibold">{es ? "Facturación mensual · Premium" : "Monthly invoicing · Premium"}</h2>
+    <p className="text-sm text-zinc-600">{es ? "Elige a quién facturar este mes. Los borradores de ejemplo no se guardan ni tienen validez fiscal." : "Fictional data. Simulated drafts are not valid tax invoices. No information is saved on the server."}</p>
+    <div onChange={() => { setResult(null); setError(""); }}>
+      <CreateMonthForm key={version} communities={communities} existingInvoices={[]} initialMonth={11} initialYear={2026}
       labels={{ ...labels, createSelected: es ? "Simular borradores" : "Simulate drafts" }} months={months}
       monthLabel={es ? "Mes" : "Month"} yearLabel={es ? "Año" : "Year"}
       initiallyExcluded={["sur"]} initialAmounts={{ alameda: 120, norte: 180, sur: 100 }} onSimulate={simulate} />
+    </div>
     <p role="alert">{error}</p>
     <div role="status" className="space-y-3">
       {result ? <>
         <h3 className="font-semibold">{result.period} · {result.drafts.length} {es ? "borradores simulados" : "simulated drafts"}</h3>
-        <div className="overflow-x-auto" tabIndex={0}>
+        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={es ? "Borradores simulados" : "Simulated drafts"}>
           <table className="w-full text-left text-sm"><thead><tr>
             {[es ? "Comunidad" : "Community", es ? "Base" : "Base", es ? "Impuestos" : "Tax", "Total"].map((label) => <th scope="col" className="p-3" key={label}>{label}</th>)}
           </tr></thead><tbody>{result.drafts.map((d) => <tr className="border-t border-zinc-200" key={d.client}><th scope="row" className="p-3">{d.client}</th><td className="p-3">{money(d.base)}</td><td className="p-3">{money(d.tax)}</td><td className="p-3">{money(d.total)}</td></tr>)}</tbody></table>

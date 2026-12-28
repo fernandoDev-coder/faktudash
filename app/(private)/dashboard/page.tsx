@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { buttonClass, type ButtonVariant } from "@/components/button-styles";
+import { buttonClass } from "@/components/button-styles";
 import { UpgradeBanner } from "@/components/upgrade-banner";
-import { UsageLimitIndicator } from "@/components/usage-limit-indicator";
+import { StatusBadge } from "@/components/status-badge";
 import { money } from "@/lib/format";
-import { getDictionary, getLocale } from "@/lib/i18n";
+import { getDictionary, getLocale, type Dictionary } from "@/lib/i18n";
 import { getCompanySetupStatus } from "@/lib/onboarding";
 import {
   getClientCount,
@@ -93,19 +93,16 @@ export default async function DashboardPage() {
     (limits.clients !== null && clients >= limits.clients) ||
     (limits.documentsPerMonth !== null && documentsThisMonth >= limits.documentsPerMonth);
 
+  const es = locale === "es";
+  const page = t.pages.dashboard;
   return (
     <div className="space-y-8">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold text-zinc-950">{t.pages.dashboard.title}</h1>
-          <p className="mt-1 text-sm text-zinc-600">{t.pages.dashboard.description}</p>
-        </div>
-        {!isPro ? (
-          <Link href="/settings/billing" className={buttonClass({ variant: "primary", size: "full", className: "sm:w-auto" })}>
-            {t.common.upgradeToPro}
-          </Link>
-        ) : null}
-      </div>
+      <header className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-3xl font-semibold tracking-tight">{page.title}</h1>
+        <Link href={clients ? "/invoices/new" : "/clients/new"} className={buttonClass()}>
+          <span aria-hidden="true">＋</span>{clients ? page.createInvoice : page.createClient}
+        </Link>
+      </header>
 
       {!companyStatus.completed ? (
         <section className="rounded-lg border border-amber-200 bg-amber-50 p-5">
@@ -126,151 +123,77 @@ export default async function DashboardPage() {
 
       {reachedUsageLimit ? (
         <UpgradeBanner
-          message={clientWarning ?? documentWarning ?? "Has alcanzado un límite de uso de tu plan."}
+          message={[clientWarning, documentWarning].filter(Boolean).join(" ") || (es ? "Has alcanzado un límite del plan." : "Plan limit reached.")}
           cta={t.common.upgradeToPro}
         />
       ) : null}
 
-      <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <UsageLimitIndicator
-          label={t.common.clients}
-          used={clients}
-          limit={limits.clients}
-          unlimitedLabel={t.common.noLimitPro}
-          warning={clientWarning}
-        />
-        <UsageLimitIndicator
-          label={t.pages.dashboard.documentsThisMonth}
-          used={documentsThisMonth}
-          limit={limits.documentsPerMonth}
-          unlimitedLabel={t.common.noLimitPro}
-          warning={documentWarning}
-        />
-        <Metric label={t.pages.dashboard.invoicesCreated} value={String(invoices ?? 0)} hint={`${issued ?? 0} ${t.pages.dashboard.pending}`} />
-        <Metric label={t.pages.dashboard.budgetsCreated} value={String(budgets ?? 0)} hint={isPro ? t.pages.dashboard.proActive : t.common.freePlan} />
-      </section>
+      <nav aria-label={page.quickLinks} className="flex flex-wrap gap-x-6 text-sm font-medium text-blue-700">
+        {clients > 0 && <Link href="/clients/new" className="py-3 hover:underline">{page.createClient}</Link>}
+        <Link href="/budgets/new" className="py-3 hover:underline">{page.createBudget}</Link>
+        <Link href="/invoices/create-month" className="py-3 hover:underline">{page.monthlyBilling}</Link>
+      </nav>
 
-      <section>
-        <h2 className="text-lg font-semibold">{t.pages.dashboard.quickLinks}</h2>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          <QuickLink href="/invoices/new" label={t.pages.dashboard.createInvoice} variant="primary" />
-          <QuickLink href="/budgets/new" label={t.pages.dashboard.createBudget} variant="warning" />
-          <QuickLink href="/clients/new" label={t.pages.dashboard.createClient} variant="secondary" />
-          <QuickLink href="/invoices/create-month" label={t.pages.dashboard.monthlyBilling} variant="success" />
-          <QuickLink href="/settings/company" label={t.pages.dashboard.companyDetails} variant="secondary" />
-          <QuickLink href="/settings/billing" label={t.pages.dashboard.viewPlanLimits} variant="secondary" />
-        </div>
-      </section>
+      <RecentDocuments title={page.recentInvoices} documents={invoicesList} href="/invoices"
+        emptyText={clients ? page.noInvoices : t.pages.invoices.noClient} t={t} es={es} />
+      {budgetsList.length > 0 && <RecentDocuments title={page.recentBudgets} documents={budgetsList}
+        href="/budgets" emptyText={page.noBudgets} t={t} es={es} />}
 
-      <section className="grid gap-4 lg:grid-cols-2">
-        <RecentDocuments
-          title={t.pages.dashboard.recentInvoices}
-          documents={invoicesList}
-          emptyText={t.pages.dashboard.noInvoices}
-          emptyHref="/invoices/new"
-          emptyCta={t.pages.dashboard.firstInvoice}
-          months={t.months}
-          unnamedClient={t.common.unnamedClient}
-        />
-        <RecentDocuments
-          title={t.pages.dashboard.recentBudgets}
-          documents={budgetsList}
-          emptyText={t.pages.dashboard.noBudgets}
-          emptyHref="/budgets/new"
-          emptyCta={t.pages.dashboard.firstBudget}
-          months={t.months}
-          unnamedClient={t.common.unnamedClient}
-        />
+      <section className="border-t border-zinc-200 pt-4 text-sm">
+        {!reachedUsageLimit && (clientWarning || documentWarning) && (
+          <p className="mb-3 font-medium">{[clientWarning, documentWarning].filter(Boolean).join(" ")}</p>
+        )}
+        <details>
+          <summary className="cursor-pointer py-3 font-medium hover:text-blue-700">
+            {page.documentsThisMonth} · {documentsThisMonth}{limits.documentsPerMonth !== null && ` / ${limits.documentsPerMonth}`}
+          </summary>
+          <dl className="mb-4 max-w-md space-y-3 tabular-nums">
+            <div className="flex justify-between"><dt>{t.common.clients}</dt><dd>{clients} / {limits.clients ?? t.common.noLimitPro}</dd></div>
+            <div className="flex justify-between"><dt>{page.invoicesCreated}</dt><dd>{invoices ?? 0} · {issued ?? 0} {page.pending}</dd></div>
+            <div className="flex justify-between"><dt>{page.budgetsCreated}</dt><dd>{budgets ?? 0}</dd></div>
+          </dl>
+          <Link href="/settings/billing" className="font-medium text-blue-700 hover:underline">
+            {isPro ? page.viewPlanLimits : t.common.viewPlans}
+          </Link>
+        </details>
       </section>
     </div>
   );
 }
 
-function Metric({
-  label,
-  value,
-  hint,
-  warn = false,
-}: {
-  label: string;
-  value: string;
-  hint?: string;
-  warn?: boolean;
-}) {
-  return (
-    <div className={`rounded-lg border bg-white p-5  ${warn ? "border-amber-300" : "border-zinc-200"}`}>
-      <p className="text-sm text-zinc-500">{label}</p>
-      <p className="mt-2 text-3xl font-semibold text-zinc-950">{value}</p>
-      {hint ? <p className="mt-1 text-xs text-zinc-500">{hint}</p> : null}
-    </div>
-  );
-}
-
-function QuickLink({
-  href,
-  label,
-  variant,
-}: {
-  href: string;
-  label: string;
-  variant: ButtonVariant;
-}) {
-  return (
-    <Link href={href} className={buttonClass({ variant, size: "full", className: "justify-center  sm:justify-start" })}>
-      {label}
-    </Link>
-  );
-}
-
-function RecentDocuments({
-  title,
-  documents,
-  emptyText,
-  emptyHref,
-  emptyCta,
-  months,
-  unnamedClient,
-}: {
+function RecentDocuments({ title, documents, href, emptyText, t, es }: {
   title: string;
   documents: InvoiceWithCommunity[];
+  href: string;
   emptyText: string;
-  emptyHref: string;
-  emptyCta: string;
-  months: readonly string[];
-  unnamedClient: string;
+  t: Dictionary;
+  es: boolean;
 }) {
   return (
-    <section className="min-w-0 rounded-lg border border-zinc-200 bg-white shadow-sm">
-      <div className="border-b border-zinc-200 px-5 py-4">
-        <h2 className="font-semibold text-zinc-950">{title}</h2>
+    <section>
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-x-4">
+        <h2 className="text-xl font-semibold">{title}</h2>
+        <Link href={href} className="py-3 text-sm font-medium text-blue-700 hover:underline">
+          {es ? "Ver todo" : "View all"} <span className="sr-only">{title}</span> <span aria-hidden="true">→</span>
+        </Link>
       </div>
       {documents.length ? (
-        <div className="divide-y divide-zinc-100">
-          {documents.map((document) => (
-            <Link
-              key={document.id}
-              href={`/${document.document_type === "budget" ? "budgets" : "invoices"}/${document.id}/edit`}
-              className="grid min-w-0 gap-1 px-5 py-4 hover:bg-zinc-50"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <p className="min-w-0 [overflow-wrap:anywhere] font-medium text-zinc-950">{document.invoice_number}</p>
-                <p className="shrink-0 text-sm font-semibold text-zinc-900">{money(document.total)}</p>
-              </div>
-              <p className="min-w-0 [overflow-wrap:anywhere] text-sm text-zinc-600">{document.communities?.name ?? unnamedClient}</p>
-              <p className="text-xs text-zinc-500">
-                {months[document.month - 1]} {document.year}
-              </p>
-            </Link>
+        <ul className="divide-y divide-zinc-200 border-y border-zinc-200">
+          {documents.map((doc) => (
+            <li key={doc.id}>
+              <Link href={`${href}/${doc.id}/${href === "/invoices" && doc.status !== "draft" ? "print" : "edit"}`}
+                className="grid min-w-0 grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 py-4 text-sm hover:bg-white md:grid-cols-[2fr_1fr_auto_1fr]">
+                <span className="min-w-0 [overflow-wrap:anywhere] font-semibold">{doc.communities?.name || t.common.unnamedClient}</span>
+                <span className="text-right font-semibold tabular-nums md:order-last">{money(doc.total)}</span>
+                <span className="min-w-0 [overflow-wrap:anywhere] text-zinc-600">
+                  {doc.invoice_number} · {t.months[doc.month - 1]} {doc.year}
+                </span>
+                <span className="justify-self-end"><StatusBadge status={doc.status} labels={t.statuses} /></span>
+              </Link>
+            </li>
           ))}
-        </div>
-      ) : (
-        <div className="px-5 py-8 text-center">
-          <p className="text-sm text-zinc-600">{emptyText}</p>
-          <Link href={emptyHref} className={buttonClass({ variant: "primary", size: "full", className: "mt-4 sm:w-auto" })}>
-            {emptyCta}
-          </Link>
-        </div>
-      )}
+        </ul>
+      ) : <p className="border-t border-zinc-200 py-5 text-sm text-zinc-600">{emptyText}</p>}
     </section>
   );
 }
