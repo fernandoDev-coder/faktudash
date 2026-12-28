@@ -32,7 +32,7 @@ export default async function CompanySettingsPage({
         <p className="mt-1 text-sm text-zinc-600">{t.pages.company.description}</p>
       </div>
       <Message text={message} />
-      <section className="rounded-lg border border-zinc-200 bg-app-surface p-4 sm:p-6">
+      <section className="sheet">
         <form action={saveCompanySettingsAction} encType="multipart/form-data" className="space-y-6">
           <div className="grid gap-4 md:grid-cols-2">
             <Field label={t.pages.company.fiscalName} name="fiscal_name" defaultValue={company?.fiscal_name} />

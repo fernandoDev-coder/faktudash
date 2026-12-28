@@ -1,3 +1,4 @@
+import { BrandLogo } from "@/components/brand-logo";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -24,7 +25,8 @@ export default async function MfaPage({ searchParams }: { searchParams: Promise<
   const verified = factors?.totp ?? [];
   const provisional = verified.length > 0 && assurance?.currentLevel !== "aal2";
 
-  return <main className="mx-auto w-full max-w-xl space-y-6 px-4 py-12">
+  return <main id="main-content" tabIndex={-1} className="sheet wrap my-10 max-w-xl space-y-6 [overflow-wrap:anywhere]">
+    <BrandLogo href="/" />
     <h1 className="text-2xl font-semibold">{es ? "Verificación en dos pasos" : "Two-step verification"}</h1>
     <p>{es ? "Usa una aplicación autenticadora. Es obligatoria para administración y opcional para el resto de cuentas." : "Use an authenticator app. It is required for administration and optional for other accounts."}</p>
     {message ? <p role="status">{message}</p> : null}
@@ -47,7 +49,7 @@ export default async function MfaPage({ searchParams }: { searchParams: Promise<
         </form>
       </details> : null}
     </section>)}
-    <p className="text-sm">{es ? "Si has perdido el dispositivo, contacta con soporte. La recuperación requiere comprobar tu identidad; el email de alta no sustituye este factor." : "If you lost your device, contact support. Recovery requires an identity check; your signup email does not replace this factor."} <a className="underline" href={contactHref(contactEmails.support, "Recuperación MFA FaktuDash")}>{contactEmails.support || (es ? "Contacto" : "Contact")}</a></p>
+    <p className="text-sm">{es ? "Si has perdido el dispositivo, contacta con soporte. La recuperación requiere comprobar tu identidad. El correo de alta no sustituye este factor." : "If you lost your device, contact support. Recovery requires an identity check. Your signup email does not replace this factor."} <a className="underline" href={contactHref(contactEmails.support, "Recuperación MFA FaktuDash")}>{contactEmails.support || (es ? "Contacto" : "Contact")}</a></p>
     {assurance?.currentLevel === "aal2" || !verified.length ? <Link className="block underline" href="/dashboard">{es ? "Volver al panel" : "Back to dashboard"}</Link> : null}
     <form action={logoutAction}><FormButton variant="secondary" pendingText={es ? "Cerrando sesión…" : "Signing out…"}>{es ? "Cerrar sesión" : "Sign out"}</FormButton></form>
   </main>;

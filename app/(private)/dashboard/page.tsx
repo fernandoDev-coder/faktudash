@@ -2,9 +2,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { buttonClass } from "@/components/button-styles";
 import { UpgradeBanner } from "@/components/upgrade-banner";
-import { StatusBadge } from "@/components/status-badge";
-import { money } from "@/lib/format";
-import { getDictionary, getLocale, type Dictionary } from "@/lib/i18n";
+import { RecentDocuments } from "@/components/recent-documents";
+import { getDictionary, getLocale } from "@/lib/i18n";
 import { getCompanySetupStatus } from "@/lib/onboarding";
 import {
   getClientCount,
@@ -17,7 +16,7 @@ import {
 } from "@/lib/plan-limits";
 import { getCurrentProfile } from "@/lib/profiles";
 import { createClient, requireUser } from "@/lib/supabase/server";
-import type { InvoiceWithCommunity } from "@/lib/types";
+
 
 export default async function DashboardPage() {
   const user = await requireUser();
@@ -63,7 +62,7 @@ export default async function DashboardPage() {
       .eq("document_type", "budget"),
     supabase
       .from("invoices")
-      .select("*, communities(id,name,tax_id,city)")
+      .select("id, invoice_number, month, year, status, total, communities(name)")
       .eq("owner_id", user.id)
       .eq("document_type", "invoice")
       .order("invoice_date", { ascending: false })
@@ -71,7 +70,7 @@ export default async function DashboardPage() {
       .limit(5),
     supabase
       .from("invoices")
-      .select("*, communities(id,name,tax_id,city)")
+      .select("id, invoice_number, month, year, status, total, communities(name)")
       .eq("owner_id", user.id)
       .eq("document_type", "budget")
       .order("invoice_date", { ascending: false })
@@ -81,14 +80,14 @@ export default async function DashboardPage() {
   ]);
 
   const companyStatus = getCompanySetupStatus(company, { requireLogo: limits.companyLogo });
-  const invoicesList = (recentInvoices ?? []) as InvoiceWithCommunity[];
-  const budgetsList = (recentBudgets ?? []) as InvoiceWithCommunity[];
+  const invoicesList = recentInvoices ?? [];
+  const budgetsList = recentBudgets ?? [];
   const showClientWarning = limits.clients !== null && (clients >= limits.clients || isNearLimit(clients, limits.clients));
   const showDocumentWarning =
     limits.documentsPerMonth !== null &&
     (documentsThisMonth >= limits.documentsPerMonth || isNearLimit(documentsThisMonth, limits.documentsPerMonth));
-  const clientWarning = showClientWarning ? getRemainingClientMessage(profile, clients) : null;
-  const documentWarning = showDocumentWarning ? getRemainingDocumentMessage(profile, documentsThisMonth) : null;
+  const clientWarning = showClientWarning ? getRemainingClientMessage(profile, clients, locale) : null;
+  const documentWarning = showDocumentWarning ? getRemainingDocumentMessage(profile, documentsThisMonth, locale) : null;
   const reachedUsageLimit =
     (limits.clients !== null && clients >= limits.clients) ||
     (limits.documentsPerMonth !== null && documentsThisMonth >= limits.documentsPerMonth);
@@ -124,7 +123,7 @@ export default async function DashboardPage() {
       {reachedUsageLimit ? (
         <UpgradeBanner
           message={[clientWarning, documentWarning].filter(Boolean).join(" ") || (es ? "Has alcanzado un límite del plan." : "Plan limit reached.")}
-          cta={t.common.upgradeToPro}
+          cta={t.common.viewPlans}
         />
       ) : null}
 
@@ -134,10 +133,10 @@ export default async function DashboardPage() {
         <Link href="/invoices/create-month" className="py-3 hover:underline">{page.monthlyBilling}</Link>
       </nav>
 
-      <RecentDocuments title={page.recentInvoices} documents={invoicesList} href="/invoices"
-        emptyText={clients ? page.noInvoices : t.pages.invoices.noClient} t={t} es={es} />
-      {budgetsList.length > 0 && <RecentDocuments title={page.recentBudgets} documents={budgetsList}
-        href="/budgets" emptyText={page.noBudgets} t={t} es={es} />}
+      <RecentDocuments locale={locale} documents={invoicesList} href="/invoices"
+        emptyText={clients ? page.noInvoices : t.pages.invoices.noClient} />
+      {budgetsList.length > 0 && <RecentDocuments locale={locale} budget documents={budgetsList}
+        href="/budgets" emptyText={page.noBudgets} />}
 
       <section className="border-t border-zinc-200 pt-4 text-sm">
         {!reachedUsageLimit && (clientWarning || documentWarning) && (
@@ -158,42 +157,5 @@ export default async function DashboardPage() {
         </details>
       </section>
     </div>
-  );
-}
-
-function RecentDocuments({ title, documents, href, emptyText, t, es }: {
-  title: string;
-  documents: InvoiceWithCommunity[];
-  href: string;
-  emptyText: string;
-  t: Dictionary;
-  es: boolean;
-}) {
-  return (
-    <section>
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-x-4">
-        <h2 className="text-xl font-semibold">{title}</h2>
-        <Link href={href} className="py-3 text-sm font-medium text-blue-700 hover:underline">
-          {es ? "Ver todo" : "View all"} <span className="sr-only">{title}</span> <span aria-hidden="true">→</span>
-        </Link>
-      </div>
-      {documents.length ? (
-        <ul className="divide-y divide-zinc-200 border-y border-zinc-200">
-          {documents.map((doc) => (
-            <li key={doc.id}>
-              <Link href={`${href}/${doc.id}/${href === "/invoices" && doc.status !== "draft" ? "print" : "edit"}`}
-                className="grid min-w-0 grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 py-4 text-sm hover:bg-app-surface md:grid-cols-[2fr_1fr_auto_1fr]">
-                <span className="min-w-0 [overflow-wrap:anywhere] font-semibold">{doc.communities?.name || t.common.unnamedClient}</span>
-                <span className="text-right font-semibold tabular-nums md:order-last">{money(doc.total)}</span>
-                <span className="min-w-0 [overflow-wrap:anywhere] text-zinc-600">
-                  {doc.invoice_number} · {t.months[doc.month - 1]} {doc.year}
-                </span>
-                <span className="justify-self-end"><StatusBadge status={doc.status} labels={t.statuses} /></span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      ) : <p className="border-t border-zinc-200 py-5 text-sm text-zinc-600">{emptyText}</p>}
-    </section>
   );
 }

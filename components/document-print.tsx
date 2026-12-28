@@ -62,9 +62,9 @@ export function DocumentPrint({
       </div>
 
       <article className="print-page mx-auto min-h-[297mm] max-w-[210mm] bg-app-surface p-10 text-zinc-950 ring-1 ring-zinc-200 print:p-0 print:shadow-none print:ring-0">
-        <header className="flex items-start justify-between gap-10 border-b border-zinc-300 pb-8">
+        <header className="flex items-start justify-between gap-10 border-t-4 border-app-accent pt-6 pb-8">
           <div className="min-w-0 flex-1">
-            <InvoiceLogo src={showCompanyLogo ? company?.logo_url : null} reserveSpace />
+            <InvoiceLogo src={showCompanyLogo ? company?.logo_url : null} />
             <h1 className="text-2xl font-semibold">{company?.fiscal_name ?? labels.configureCompany}</h1>
             <div className="mt-3 space-y-1 text-sm text-zinc-700">
               <p>{company?.tax_id}</p>
@@ -74,7 +74,7 @@ export function DocumentPrint({
               <p>{company?.phone}</p>
             </div>
           </div>
-          <div className="shrink-0 text-right">
+          <div className="max-w-[50%] text-right [overflow-wrap:anywhere] max-md:max-w-none">
             <p className="text-sm uppercase tracking-wide text-zinc-500">{title}</p>
             <p className="mt-1 text-xl font-semibold">{document.invoice_number}</p>
             <p className="mt-2 text-sm text-zinc-700">
@@ -106,7 +106,7 @@ export function DocumentPrint({
           </div>
         </section>
 
-        <section className="document-lines mt-10" tabIndex={0} aria-label={labels.concept}>
+        <section className="document-lines mt-10" aria-label={labels.concept}>
           <table className="w-full table-fixed border-collapse text-sm">
             <colgroup>
               <col className="w-[46%]" />
@@ -124,24 +124,24 @@ export function DocumentPrint({
             </thead>
             <tbody>
               {items.map((item) => (
-                <tr key={item.id} className="border-b border-zinc-200 align-top">
+                <tr key={item.id} className="border-b border-zinc-200 align-top break-inside-avoid">
                   <td className="whitespace-pre-line break-words py-4 pr-6 leading-6">{item.description}</td>
-                  <td className="py-4 text-right">{money(item.amount)}</td>
-                  <td className="py-4 text-right">
+                  <td className="py-4 text-right" data-label={labels.base}>{money(item.amount)}</td>
+                  <td className="py-4 text-right" data-label={labels.vat}>
                     {item.vat_rate}% ({money(item.vat_amount)})
                   </td>
-                  <td className="py-4 text-right font-semibold">{money(item.total)}</td>
+                  <td className="py-4 text-right font-semibold" data-label={labels.total}>{money(item.total)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </section>
 
-        <section className="mt-8 flex justify-end">
+        <section className="mt-8 flex justify-end break-inside-avoid">
           <div className="w-full max-w-xs space-y-3 text-sm">
             <SummaryRow label={labels.taxableBase} value={money(document.amount)} />
             <SummaryRow label={labels.totalVat} value={money(document.vat_amount)} />
-            <div className="flex justify-between border-t border-zinc-300 pt-3 text-lg font-semibold">
+            <div className="flex justify-between border-t-2 border-app-accent pt-3 text-xl text-app-accent font-semibold">
               <span>{labels.total}</span>
               <span>{money(document.total)}</span>
             </div>

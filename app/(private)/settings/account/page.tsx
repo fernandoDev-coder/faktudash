@@ -41,7 +41,7 @@ export default async function AccountSettingsPage({
         <AccountMetric label={account.role} value={profile?.is_super_admin ? account.administrator : account.user} />
       </section>
 
-      <section className="grid gap-4 lg:grid-cols-[1fr_360px]">
+      <section className="grid gap-6 xl:grid-cols-[1fr_22rem]">
         <div className="min-w-0 border-t border-zinc-200 py-5 [overflow-wrap:anywhere]">
           <h2 className="text-lg font-semibold text-zinc-950">{account.personalData}</h2>
           <form action={saveAccountProfileAction} className="mt-4 space-y-4">
@@ -103,7 +103,7 @@ export default async function AccountSettingsPage({
         </div>
       </section>
 
-      <section className="rounded-lg border border-red-200 bg-app-surface p-5">
+      <section className="border-t-2 border-red-700 py-6">
         <div className="max-w-2xl">
           <h2 className="text-lg font-semibold text-red-900">{account.dangerTitle}</h2>
           <p className="mt-2 text-sm leading-6 text-zinc-700">{account.deleteDescription}</p>

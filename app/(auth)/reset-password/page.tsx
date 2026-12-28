@@ -26,9 +26,9 @@ export default async function ResetPasswordPage({
   } = await supabase.auth.getUser();
 
   return (
-    <main id="main-content" tabIndex={-1} className="flex min-h-screen flex-col bg-zinc-50">
+    <main id="main-content" tabIndex={-1} className="flex min-h-screen flex-col bg-background">
       <section className="flex flex-1 items-center justify-center px-4 py-6 sm:py-10">
-        <div className="w-full max-w-md rounded-lg border border-zinc-200 bg-app-surface p-5 sm:p-8">
+        <div className="sheet w-full max-w-md">
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
             <BrandLogo href="/" />
             <LanguageSwitcher locale={locale} labels={languageLabels} />
@@ -46,7 +46,7 @@ export default async function ResetPasswordPage({
                   showLabel={t.auth.showPassword}
                   hideLabel={t.auth.hidePassword}
                 />
-                <div className="rounded-md border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm text-zinc-700">
+                <div className="text-sm leading-6 text-zinc-700">
                   <p className="font-medium text-zinc-800">{t.auth.passwordHelp}</p>
                   <ul className="mt-1 list-disc space-y-1 pl-5">
                     <li>{t.auth.passwordRuleLength}</li>

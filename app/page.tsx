@@ -35,7 +35,7 @@ export default async function HomePage() {
             <h2 className="section-title">{h.plans}</h2>
             <Link className="text-link" href="/pricing">{t.pricing.comparison} →</Link>
           </div>
-          <p className="mb-7 mt-3 max-w-3xl text-sm leading-6 text-zinc-600">{t.pricing.description}</p>
+          <p className="mb-5 mt-2 max-w-4xl text-sm leading-6 text-zinc-600">{t.pricing.description}</p>
           <PlanComparison locale={locale} access={betaAccessHref} />
         </section>
 
@@ -84,7 +84,7 @@ function InvoiceSample({ locale }: { locale: Locale }) {
       <div className="paper">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <strong className="text-2xl tracking-tight">{common.invoice}</strong>
-          <span className="font-mono text-xs">0018 / 2026</span>
+          <span className="font-mono text-xs">0018-2026</span>
         </div>
         <div className="paper-party">
           <div><span>{common.client}</span><b>Comunidad Alameda</b></div>

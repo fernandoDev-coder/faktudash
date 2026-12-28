@@ -58,8 +58,8 @@ export default async function ExpensesPage({
 
       <Message text={params.message} />
 
-      <section className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
-        <form action={createExpenseDocumentAction} className="rounded-lg border border-zinc-200 bg-app-surface p-5 shadow-sm">
+      <section className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
+        <form action={createExpenseDocumentAction} className="sheet">
           <div className="space-y-4">
             <Field label={labels.supplier} name="supplier_name" required />
             <Field label={labels.invoiceNumber} name="invoice_number" />
@@ -121,7 +121,7 @@ export default async function ExpensesPage({
             </div>
           </form>
 
-          <div className="overflow-hidden rounded-lg border border-zinc-200 bg-app-surface shadow-sm">
+          <div className="border-y border-zinc-200">
             <div tabIndex={0} role="region" aria-label={labels.title} className="table-scroll hidden md:block">
               <table className="min-w-full divide-y divide-zinc-200 text-sm">
                 <thead className="bg-zinc-50 text-left text-xs font-semibold uppercase tracking-wide text-zinc-500">

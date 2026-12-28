@@ -21,9 +21,9 @@ export default async function LoginPage({
   const languageLabels = { language: t.common.language, es: t.common.spanish, en: t.common.english };
 
   return (
-    <main id="main-content" tabIndex={-1} className="flex min-h-screen flex-col bg-zinc-50">
+    <main id="main-content" tabIndex={-1} className="flex min-h-screen flex-col bg-background">
       <section className="flex flex-1 items-center justify-center px-4 py-6 sm:py-10">
-        <div className="w-full max-w-md rounded-lg border border-zinc-200 bg-app-surface p-5 sm:p-8">
+        <div className="sheet w-full max-w-md">
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
             <BrandLogo href="/" />
             <LanguageSwitcher locale={locale} labels={languageLabels} />
@@ -39,7 +39,7 @@ export default async function LoginPage({
                 type="email"
                 autoComplete="username"
                 required
-                className="mt-1 min-h-11 w-full rounded-md border border-zinc-300 px-3 text-sm focus:border-slate-900"
+                className="field-control"
               />
             </label>
             <PasswordField
@@ -59,8 +59,8 @@ export default async function LoginPage({
           <Link href="/demo" className={buttonClass({ variant: "secondary", size: "full", className: "mt-3" })}>
             {locale === "es" ? "Ver demo sin iniciar sesión" : "View demo without signing in"}
           </Link>
-          <div className="mt-6 rounded-md border border-zinc-200 bg-zinc-50 p-4">
-            <p className="text-sm font-medium text-zinc-900">{t.auth.noVerification}</p>
+          <details className="mt-6 border-t border-zinc-200 pt-2">
+            <summary className="py-3 text-sm font-medium text-app-accent">{t.auth.noVerification}</summary>
             <p className="mt-1 text-sm text-zinc-600">{t.auth.resendText}</p>
             <form action={resendVerificationAction} className="mt-4 space-y-3">
               <label className="block">
@@ -70,14 +70,14 @@ export default async function LoginPage({
                   type="email"
                   autoComplete="email"
                   required
-                  className="mt-1 min-h-11 w-full rounded-md border border-zinc-300 px-3 text-sm focus:border-slate-900"
+                  className="field-control"
                 />
               </label>
               <FormButton className="w-full" variant="secondary" pendingText={t.auth.resending}>
                 {t.auth.resend}
               </FormButton>
             </form>
-          </div>
+          </details>
           <p className="mt-5 text-center text-sm text-zinc-600">
             {t.auth.noAccount}{" "}
             <Link href="/register" className="font-medium text-slate-900 hover:underline">

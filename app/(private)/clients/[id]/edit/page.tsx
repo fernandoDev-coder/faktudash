@@ -38,7 +38,7 @@ export default async function EditClientPage({
         <h1 className="mt-2 text-2xl font-semibold">{t.pages.clients.editTitle}</h1>
       </div>
       <Message text={message} />
-      <section className="rounded-lg border border-zinc-200 bg-app-surface p-4 shadow-sm sm:p-6">
+      <section className="sheet">
         <CommunityForm ownerId={user.id} action={updateClientAction} community={client} labels={t.forms.client} autosaveLabels={t.experience} />
       </section>
     </div>
