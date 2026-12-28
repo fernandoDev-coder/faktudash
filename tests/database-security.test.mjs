@@ -81,6 +81,33 @@ test("security migrations execute against PostgreSQL and enforce access/atomicit
       await db.query("delete from public.invoices where id=$1",[id]);
     });
 
+    await t.test("authenticated table writes obey plan limits and cannot backdate documents", async () => {
+      await actor(b);
+      await db.exec("insert into public.communities(owner_id,name) select auth.uid(), 'Client '||i from generate_series(1,4) i");
+      await assert.rejects(db.exec("insert into public.communities(owner_id,name) values(auth.uid(),'Extra')"), /plan limit/);
+      const insert = `insert into public.invoices(owner_id,community_id,invoice_number,invoice_date,month,year,subject,created_at)
+        select auth.uid(),$1,'D-'||i,current_date,1,2026,'Test',now()-interval '2 months' from generate_series(1,20) i`;
+      await db.query(insert,[foreign]);
+      await assert.rejects(db.query(insert,[foreign]), /plan limit/);
+      await assert.rejects(db.exec("update public.invoices set created_at=now()-interval '2 months'"), /immutable creation time/);
+    });
+
+    await t.test("fiscal issuance rejects direct tampering, locks lines and permits cancellation", async () => {
+      await actor(a, "aal2");
+      await db.query("insert into public.company_settings(owner_id,fiscal_name,tax_id,address) values($1,'Demo','00000000T','Demo')",[a]);
+      const { rows: [{ id }] } = await db.query(`insert into public.invoices(owner_id,community_id,community_name,community_address,community_tax_id,
+        invoice_number,invoice_date,month,year,subject,amount,vat_amount,total)
+        values($1,$2,'A','Demo','00000000T','D-2',current_date,1,2026,'Demo',10,1,11) returning id`,[a,community]);
+      await db.query("insert into public.invoice_items(owner_id,invoice_id,description,amount,vat_rate,vat_amount,total) values($1,$2,'Demo',10,21,1,11)",[a,id]);
+      await assert.rejects(db.query("select public.issue_invoice($1)",[id]), /inconsistent fiscal totals/);
+      await db.query("update public.invoice_items set vat_rate=10 where invoice_id=$1",[id]);
+      await db.query("select public.issue_invoice($1)",[id]);
+      await assert.rejects(db.query("delete from public.invoice_items where invoice_id=$1",[id]), /factura emitida/);
+      await db.query("select public.cancel_invoice($1,'Synthetic test cancellation')",[id]);
+      assert.equal((await db.query("select status from public.invoices where id=$1",[id])).rows[0].status,"cancelled");
+      assert.equal((await db.query("select id from public.fiscal_records where invoice_id=$1",[id])).rows.length,2);
+    });
+
     await t.test("webhook leases reject concurrent processing and accept retry after failure", async () => {
       await owner();
       await db.exec("insert into public.billing_events(event_id,type,payload) values('evt_test','test','{}')");
