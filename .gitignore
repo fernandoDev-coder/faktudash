@@ -30,10 +30,14 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 next-dev.*.log
+.next-dev.*.log
 
 # env files (can opt-in for committing if needed)
 .env*
 !.env.example
+# Explicit local secret files (also covered by .env*)
+.env.local
+.env.test.local
 
 # private local runbooks and operational notes
 /docs/private/
