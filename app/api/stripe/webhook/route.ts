@@ -14,6 +14,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Webhook no configurado." }, { status: 400 });
   }
 
+  if (!process.env.STRIPE_SECRET_KEY || (process.env.VERCEL_ENV === "preview" && !process.env.STRIPE_SECRET_KEY.startsWith("sk_test_"))) {
+    return NextResponse.json({ error: "Servicio no disponible." }, { status: 503 });
+  }
   const stripe = getStripe();
   const body = await request.text();
   let event: Stripe.Event;
@@ -24,31 +27,24 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Firma de Stripe invalida." }, { status: 400 });
   }
 
+  if (process.env.VERCEL_ENV === "preview" && event.livemode) {
+    return NextResponse.json({ error: "Evento no permitido." }, { status: 400 });
+  }
   const admin = createAdminClient();
   const { error: eventError } = await admin.from("billing_events").insert({
     event_id: event.id,
     type: event.type,
-    payload: event as unknown,
+    payload: { created: event.created, livemode: event.livemode },
   });
-
-  if (eventError?.code === "23505") {
-    const { data: storedEvent, error: storedEventError } = await admin
-      .from("billing_events")
-      .select("processed_at")
-      .eq("event_id", event.id)
-      .maybeSingle();
-
-    if (storedEventError || !storedEvent) {
-      return NextResponse.json({ error: "No se pudo comprobar el evento de facturación." }, { status: 500 });
-    }
-
-    if (storedEvent.processed_at) {
-      return NextResponse.json({ received: true, duplicate: true });
-    }
-  }
 
   if (eventError && eventError.code !== "23505") {
     return NextResponse.json({ error: "No se pudo registrar el evento de facturación." }, { status: 500 });
+  }
+
+  const { data: claim, error: claimError } = await admin.rpc("claim_billing_event", { p_event_id: event.id });
+  if (claim?.status === "done") return NextResponse.json({ received: true, duplicate: true });
+  if (claimError || claim?.status !== "acquired" || !claim.token) {
+    return NextResponse.json({ error: "Reintentar más tarde." }, { status: 503, headers: { "Retry-After": "30" } });
   }
 
   try {
@@ -62,29 +58,25 @@ export async function POST(request: Request) {
         break;
       }
       case "customer.subscription.created":
-      case "customer.subscription.updated":
+      case "customer.subscription.updated": {
+        // Delivery order is not guaranteed. Read the current state before granting access.
+        const current = await stripe.subscriptions.retrieve(event.data.object.id);
+        await syncSubscription(admin, current, null);
+        break;
+      }
       case "customer.subscription.deleted": {
         await syncSubscription(admin, event.data.object as Stripe.Subscription, null);
         break;
       }
     }
-  } catch (error) {
-    await admin
-      .from("billing_events")
-      .update({ processing_error: (error as Error).message })
-      .eq("event_id", event.id);
-
-    return NextResponse.json({ error: "No se pudo procesar el evento de facturación. Stripe puede reintentarlo." }, { status: 500 });
+  } catch {
+    await admin.rpc("finish_billing_event", { p_event_id: event.id, p_token: claim.token, p_error: "processing_failed" });
+    return NextResponse.json({ error: "No se pudo procesar el evento." }, { status: 500 });
   }
 
-  const { error: completionError } = await admin
-    .from("billing_events")
-    .update({ processed_at: new Date().toISOString(), processing_error: null })
-    .eq("event_id", event.id);
-
-  if (completionError) {
-    return NextResponse.json({ error: "No se pudo confirmar el evento de facturación." }, { status: 500 });
+  const finished = await admin.rpc("finish_billing_event", { p_event_id: event.id, p_token: claim.token });
+  if (finished.error || !finished.data) {
+    return NextResponse.json({ error: "No se pudo confirmar el evento." }, { status: 503 });
   }
-
   return NextResponse.json({ received: true });
 }

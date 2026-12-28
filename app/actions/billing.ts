@@ -29,6 +29,7 @@ export async function createCheckoutSessionAction(formData?: FormData) {
     .eq("id", user.id)
     .maybeSingle();
 
+  if (!profile) billingRedirect("No se pudo comprobar el perfil de facturación.");
   const currentPlan = getEffectivePlan(profile);
 
   if (currentPlan === "enterprise" || currentPlan === "premium" || (currentPlan === "pro" && selectedPlan === "pro")) {
@@ -65,7 +66,9 @@ export async function createCheckoutSessionAction(formData?: FormData) {
       });
       customerId = customer.id;
 
-      await admin.from("profiles").update({ stripe_customer_id: customerId }).eq("id", user.id);
+      const { data: linked, error } = await admin.from("profiles")
+        .update({ stripe_customer_id: customerId }).eq("id", user.id).is("stripe_customer_id", null).select("id").single();
+      if (error || !linked) throw new Error("No se pudo asociar el cliente.");
     }
 
     if (!checkoutUrl) {
@@ -91,8 +94,8 @@ export async function createCheckoutSessionAction(formData?: FormData) {
 
       checkoutUrl = session.url;
     }
-  } catch (error) {
-    billingRedirect((error as Error).message);
+  } catch {
+    billingRedirect("No se pudo iniciar la sesión de facturación. Vuelve a intentarlo.");
   }
 
   if (!checkoutUrl) {
@@ -145,8 +148,8 @@ export async function createCustomerPortalSessionAction() {
     });
 
     portalUrl = session.url;
-  } catch (error) {
-    billingRedirect((error as Error).message);
+  } catch {
+    billingRedirect("No se pudo iniciar la sesión de facturación. Vuelve a intentarlo.");
   }
 
   redirect(portalUrl);

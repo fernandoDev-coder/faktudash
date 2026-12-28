@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { AutosaveForm } from "@/components/autosave-form";
 import { buttonClass } from "@/components/button-styles";
 import { FormButton } from "@/components/form-button";
-import { money, monthNames as defaultMonthNames } from "@/lib/format";
+import { calculateTotals, parseDecimal, sumMoney, money, monthNames as defaultMonthNames } from "@/lib/format";
 import { invoiceStatuses, type Community, type DocumentType, type Invoice, type InvoiceItem, type InvoiceStatus } from "@/lib/types";
 
 type DocumentFormLabels = {
@@ -118,19 +118,15 @@ export function InvoiceForm({
   });
 
   const totals = useMemo(() => {
-    return lineItems.reduce(
-      (acc, item) => {
-        const amount = parseNumber(item.amount);
-        const vatRate = parseNumber(item.vat_rate);
-        const vatAmount = Math.round(((amount * vatRate) / 100 + Number.EPSILON) * 100) / 100;
-
-        acc.amount += amount;
-        acc.vatAmount += vatAmount;
-        acc.total += amount + vatAmount;
-        return acc;
-      },
-      { amount: 0, vatAmount: 0, total: 0 },
-    );
+    const rows = lineItems.map((item) => {
+      const amount = parseDecimal(item.amount) ?? 0;
+      return { amount, ...calculateTotals(amount, parseDecimal(item.vat_rate, 100) ?? 0) };
+    });
+    return {
+      amount: sumMoney(rows.map((row) => row.amount)),
+      vatAmount: sumMoney(rows.map((row) => row.vatAmount)),
+      total: sumMoney(rows.map((row) => row.total)),
+    };
   }, [lineItems]);
 
   const summarySubject = useMemo(
@@ -143,7 +139,7 @@ export function InvoiceForm({
   );
 
   const summaryVatRate = useMemo(() => {
-    const uniqueRates = Array.from(new Set(lineItems.map((item) => String(parseNumber(item.vat_rate)))));
+    const uniqueRates = Array.from(new Set(lineItems.map((item) => String(parseDecimal(item.vat_rate, 100) ?? 0))));
     return uniqueRates.length === 1 ? uniqueRates[0] ?? "0" : "0";
   }, [lineItems]);
 
@@ -307,6 +303,7 @@ export function InvoiceForm({
                   data-draft-controlled
                   type="text"
                   inputMode="decimal"
+                  pattern="([0-9]+([.,][0-9]{1,2})?|[.,][0-9]{1,2})"
                   required
                   value={item.amount}
                   onChange={(event) => updateItem(index, { amount: event.target.value })}
@@ -321,6 +318,7 @@ export function InvoiceForm({
                   data-draft-controlled
                   type="text"
                   inputMode="decimal"
+                  pattern="([0-9]+([.,][0-9]{1,2})?|[.,][0-9]{1,2})"
                   required
                   value={item.vat_rate}
                   onChange={(event) => updateItem(index, { vat_rate: event.target.value })}
@@ -394,9 +392,4 @@ function Field({
       />
     </label>
   );
-}
-
-function parseNumber(value: string) {
-  const parsed = Number(value.replace(",", "."));
-  return Number.isFinite(parsed) ? parsed : 0;
 }

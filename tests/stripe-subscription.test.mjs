@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { syncSubscription } from "../lib/stripe-subscription.ts";
 
+process.env.STRIPE_PREMIUM_PRICE_ID = "price_synthetic";
+process.env.STRIPE_PRO_PRICE_ID = "price_basic";
+
 const subscription = {
   id: "sub_synthetic", customer: "cus_synthetic", metadata: { owner_id: "owner_synthetic", plan: "premium" },
   status: "active", cancel_at_period_end: false,
@@ -56,4 +59,16 @@ test("subscription cancellation preserves lifetime and administrator access", as
     await syncSubscription(admin, { ...subscription, status: "canceled" }, null);
     assert.equal(writes[1].payload.plan, profile.is_super_admin || profile.has_lifetime_access ? profile.plan : "starter");
   }
+});
+
+test("billing rejects mismatched customers, unauthorized prices and stale cancellations", async () => {
+  const mismatch = fixture(null, { stripe_customer_id: "cus_other" });
+  await assert.rejects(syncSubscription(mismatch.admin, subscription, null));
+  assert.equal(mismatch.writes.length, 0);
+  const { admin, writes } = fixture(null, { stripe_subscription_id: "sub_new" });
+  await assert.rejects(syncSubscription(admin, { ...subscription, items: { data: [] } }, null));
+  await syncSubscription(admin, { ...subscription, status: "canceled" }, null);
+  assert.equal(writes.some(write => write.table === "profiles"), false);
+  await syncSubscription(admin, { ...subscription, items: { data: [{ price: { id: "price_basic" } }] } }, null);
+  assert.equal(writes.at(-1).payload.plan, "pro");
 });

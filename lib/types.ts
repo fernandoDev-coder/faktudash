@@ -203,6 +203,12 @@ export type Database = {
     };
     Views: Record<string, never>;
     Functions: {
+      save_documents: {
+        Args: { p_rows: Array<Record<string, unknown>>; p_id?: string };
+        Returns: string[];
+      };
+      claim_billing_event: { Args: { p_event_id: string }; Returns: { status: "done" | "busy" | "acquired"; token?: string } };
+      finish_billing_event: { Args: { p_event_id: string; p_token: string; p_error?: string }; Returns: boolean };
       is_super_admin: {
         Args: Record<string, never>;
         Returns: boolean;

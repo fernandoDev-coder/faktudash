@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createAuditLog } from "@/lib/audit";
-import { nullableText, requiredText, toDecimal } from "@/lib/format";
+import { nullableText, requiredText, parseDecimal } from "@/lib/format";
 import { assertCanCreateClient } from "@/lib/plan-limits";
 import { createClient, requireUser } from "@/lib/supabase/server";
 import { assertValidFields, cleanPhone, cleanPostalCode, cleanTaxId } from "@/lib/validators";
@@ -14,6 +14,8 @@ function clientPayload(formData: FormData) {
   const postalCode = cleanPostalCode(nullableText(formData.get("postal_code")));
   const phone = cleanPhone(nullableText(formData.get("phone")));
 
+  const defaultVat = parseDecimal(formData.get("default_vat") ?? "21", 100);
+  if (defaultVat === null) throw new Error("El IVA debe estar entre 0 y 100 con hasta dos decimales.");
   if (!name) {
     throw new Error("El nombre del cliente es obligatorio.");
   }
@@ -34,7 +36,7 @@ function clientPayload(formData: FormData) {
     email: nullableText(formData.get("email")),
     phone: phone.value,
     default_subject: nullableText(formData.get("default_subject")),
-    default_vat: toDecimal(formData.get("default_vat"), 21),
+    default_vat: defaultVat,
     notes: nullableText(formData.get("notes")),
     updated_at: new Date().toISOString(),
   };

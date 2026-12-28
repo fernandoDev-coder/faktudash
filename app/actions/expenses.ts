@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { nullableText, requiredText, toDecimal } from "@/lib/format";
+import { nullableText, requiredText, parseDecimal, validDate } from "@/lib/format";
 import { createClient, requireUser } from "@/lib/supabase/server";
 import type { ExpenseDocumentStatus } from "@/lib/types";
 
@@ -18,7 +18,13 @@ export async function createExpenseDocumentAction(formData: FormData) {
   const status = parseStatus(formData.get("status"));
   const file = formData.get("file");
 
-  if (!supplierName || !issueDate) {
+  const total = parseDecimal(formData.get("total_amount"));
+  const taxInput = nullableText(formData.get("tax_amount"));
+  const tax = parseDecimal(taxInput);
+  if (total === null || (taxInput && (tax === null || tax > total))) {
+    redirect("/expenses?message=Revisa el importe total y los impuestos.");
+  }
+  if (!supplierName || !validDate(issueDate)) {
     redirect(`/expenses?message=${encodeURIComponent("Proveedor y fecha son obligatorios.")}`);
   }
 
@@ -42,7 +48,7 @@ export async function createExpenseDocumentAction(formData: FormData) {
   });
 
   if (uploadError) {
-    redirect(`/expenses?message=${encodeURIComponent(uploadError.message)}`);
+    redirect(`/expenses?message=${encodeURIComponent("No se pudo subir el archivo.")}`);
   }
 
   const { error } = await supabase.from("expense_documents").insert({
@@ -50,8 +56,8 @@ export async function createExpenseDocumentAction(formData: FormData) {
     supplier_name: supplierName,
     invoice_number: nullableText(formData.get("invoice_number")),
     issue_date: issueDate,
-    total_amount: toDecimal(formData.get("total_amount")),
-    tax_amount: nullableText(formData.get("tax_amount")) ? toDecimal(formData.get("tax_amount")) : null,
+    total_amount: total,
+    tax_amount: tax,
     category: nullableText(formData.get("category")),
     file_url: filePath,
     status,
@@ -59,7 +65,7 @@ export async function createExpenseDocumentAction(formData: FormData) {
 
   if (error) {
     await supabase.storage.from("expense-documents").remove([filePath]);
-    redirect(`/expenses?message=${encodeURIComponent(error.message)}`);
+    redirect(`/expenses?message=${encodeURIComponent("No se pudo guardar el gasto.")}`);
   }
 
   revalidatePath("/expenses");

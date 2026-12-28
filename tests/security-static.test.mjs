@@ -45,7 +45,12 @@ test("server actions verify owned-row mutations before continuing", () => {
   const mutationChecks = [...clientActions.matchAll(/\.select\("id"\)\s*\.maybeSingle\(\)/g)].length
     + [...invoiceActions.matchAll(/\.select\("id"\)\s*\.maybeSingle\(\)/g)].length;
 
-  assert.ok(mutationChecks >= 4);
+  assert.ok(mutationChecks >= 3);
+  assert.match(invoiceActions, /rpc\("save_documents", \{ p_rows: \[payload\], p_id: id \}\)/);
+  assert.match(invoiceActions, /data\?\.\[0\] !== id/);
+  const documents = readProjectFile("supabase/migrations/20261228120000_atomic_documents.sql");
+  assert.match(documents, /where id=p_id and owner_id=actor and document_type=doc.document_type/);
+  assert.match(documents, /security invoker/);
   assert.match(invoiceActions, /safeDocumentRedirectPath/);
   assert.match(invoiceActions, /Documento no encontrado/);
   assert.match(invoiceActions, /existingInvoice\.document_type === "invoice" && existingInvoice\.status !== "draft"/);
@@ -337,8 +342,9 @@ test("invoice lifecycle is aligned with internal fiscal traceability", () => {
   assert.match(invoiceActions, /20260603093000_verifactu_architecture_alignment\.sql/);
   assert.match(invoiceActions, /existingInvoice\.status !== "draft"/);
   assert.match(invoiceActions, /existingDocument\.status !== "draft"/);
-  assert.match(invoiceActions, /invoice_created/);
-  assert.match(invoiceActions, /invoice_updated/);
+  const documents = readProjectFile("supabase/migrations/20261228120000_atomic_documents.sql");
+  assert.match(documents, /insert into public\.audit_logs/);
+  assert.match(documents, /doc\.document_type \|\| case when p_id is null then '_created' else '_updated'/);
   assert.match(invoicesPage, /Emitir factura/);
   assert.match(invoicesPage, /Anular factura/);
   assert.match(invoicesPage, /Esta factura ya ha sido emitida y no puede modificarse directamente/);
