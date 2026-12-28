@@ -135,7 +135,10 @@ test("security migrations execute against PostgreSQL and enforce access/atomicit
       assert.equal((await db.query("select id from public.communities")).rows.length,0);
       await assert.rejects(db.query("select public.issue_invoice($1)",[randomUUID()]),/MFA required/);
       await assert.rejects(db.query("select public.issue_invoice_internal($1)",[randomUUID()]),/permission denied/);
-      await assert.rejects(db.query("insert into public.communities(owner_id,name) values($1,'blocked')",[a]),/row-level security/);
+      // RLS hides the profile from the invoker before the quota trigger can admit this write.
+      await assert.rejects(db.query("insert into public.communities(owner_id,name) values($1,'blocked')",[a]),
+        { code: "42501", message: "profile unavailable" });
+      await assert.rejects(db.query("insert into public.company_settings(owner_id) values($1)",[a]), /row-level security/);
       await actor(a,"aal2");
       assert.equal((await db.query("select id from public.communities")).rows.length,1);
     });
