@@ -1,9 +1,12 @@
 "use server";
 
+import { getLocale } from "@/lib/i18n";
+import { enforceActionLimit } from "@/lib/rate-limit";
+
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { calculateTotals, documentNumber, nullableText, requiredText, parseDecimal, sumMoney, validDate, validPeriod } from "@/lib/format";
-import { assertCanCreateDocuments, assertCanUseMonthlyBulkInvoices } from "@/lib/plan-limits";
+import { calculateTotals, nullableText, requiredText, parseDecimal, sumMoney, validDate, validPeriod } from "@/lib/format";
+import { assertCanCreateDocuments } from "@/lib/plan-limits";
 import { createClient, requireUser } from "@/lib/supabase/server";
 import type { DocumentType, InvoiceStatus } from "@/lib/types";
 
@@ -119,6 +122,7 @@ export async function updateBudgetAction(formData: FormData) {
 
 export async function deleteInvoiceAction(formData: FormData) {
   const user = await requireUser();
+  await enforceActionLimit("mutation", user.id, "/dashboard");
   const id = requiredText(formData.get("id"));
   const redirectPath = safeDocumentRedirectPath(formData.get("redirect_path"));
   const supabase = await createClient();
@@ -162,6 +166,7 @@ export async function deleteInvoiceAction(formData: FormData) {
 
 export async function issueInvoiceAction(formData: FormData) {
   const user = await requireUser();
+  await enforceActionLimit("mutation", user.id, "/dashboard");
   const id = requiredText(formData.get("id"));
 
   try {
@@ -177,6 +182,7 @@ export async function issueInvoiceAction(formData: FormData) {
 
 export async function cancelInvoiceAction(formData: FormData) {
   const user = await requireUser();
+  await enforceActionLimit("mutation", user.id, "/dashboard");
   const id = requiredText(formData.get("id"));
   const reason = requiredText(formData.get("reason"));
 
@@ -193,6 +199,7 @@ export async function cancelInvoiceAction(formData: FormData) {
 
 export async function issueInvoice(invoiceId: string, userId: string) {
   const user = await requireUser();
+  await enforceActionLimit("mutation", user.id, "/dashboard");
 
   if (user.id !== userId) {
     throw new Error("Usuario no autorizado.");
@@ -210,6 +217,7 @@ export async function issueInvoice(invoiceId: string, userId: string) {
 
 export async function cancelInvoice(invoiceId: string, userId: string, reason: string) {
   const user = await requireUser();
+  await enforceActionLimit("mutation", user.id, "/dashboard");
 
   if (user.id !== userId) {
     throw new Error("Usuario no autorizado.");
@@ -227,103 +235,41 @@ export async function cancelInvoice(invoiceId: string, userId: string, reason: s
 
 export async function createMonthlyInvoicesAction(formData: FormData) {
   const user = await requireUser();
+  await enforceActionLimit("monthly", user.id, "/invoices/create-month");
   const supabase = await createClient();
   const month = Number(formData.get("month"));
   const year = Number(formData.get("year"));
-  const confirmDuplicates = formData.get("confirm_duplicates") === "yes";
-  const selectedCommunityIds = Array.from(new Set(formData.getAll("include").map(String)));
-
-  if (!validPeriod(month, year) || !selectedCommunityIds.length || selectedCommunityIds.length > 500) {
-    redirect("/invoices/create-month?message=Selecciona mes, año y al menos un cliente.");
+  const operationId = String(formData.get("operation_id") ?? "");
+  const selected = Array.from(new Set(formData.getAll("include").map(String)));
+  const es = await getLocale() === "es";
+  const rows = selected.map((id) => ({
+    community_id: id,
+    amount: parseDecimal(formData.get(`amount_${id}`)) ?? NaN,
+    vat_rate: parseDecimal(formData.get(`vat_${id}`), 100) ?? NaN,
+    subject: requiredText(formData.get(`subject_${id}`)),
+    notes: nullableText(formData.get(`notes_${id}`)),
+  }));
+  if (!validPeriod(month, year) || rows.length > 500 || !/^[0-9a-f-]{36}$/i.test(operationId) || !rows.length || rows.some((row) => !row.subject || !Number.isFinite(row.amount) || row.amount < 0 || !Number.isFinite(row.vat_rate) || row.vat_rate < 0 || row.vat_rate > 100)) {
+    redirect(`/invoices/create-month?${new URLSearchParams({ message: es ? "Revisa los datos del cierre mensual." : "Check the monthly closing details." })}`);
   }
-
-  const bulkError = await assertCanUseMonthlyBulkInvoices(supabase, user.id);
-  if (bulkError) {
-    redirect(`/invoices/create-month?message=${encodeURIComponent(bulkError)}`);
-  }
-
-  const limitError = await assertCanCreateDocuments(supabase, user.id, selectedCommunityIds.length);
-  if (limitError) {
-    redirect(`/invoices/create-month?message=${encodeURIComponent(limitError)}`);
-  }
-
-  const { data: duplicates, error: duplicateError } = await supabase
-    .from("invoices")
-    .select("community_id")
-    .eq("owner_id", user.id)
-    .eq("document_type", "invoice")
-    .eq("month", month)
-    .eq("year", year)
-    .in("community_id", selectedCommunityIds);
-
-  if (duplicateError) {
-    redirect(`/invoices/create-month?message=${encodeURIComponent("No se pudo comprobar si hay duplicados.")}`);
-  }
-
-  if ((duplicates?.length ?? 0) > 0 && !confirmDuplicates) {
-    redirect(
-      `/invoices/create-month?month=${month}&year=${year}&message=${encodeURIComponent(
-        "Ya existen facturas para algun cliente seleccionado. Confirma los duplicados para continuar.",
-      )}`,
-    );
-  }
-
-  const { count } = await supabase
-    .from("invoices")
-    .select("id", { count: "exact", head: true })
-    .eq("owner_id", user.id)
-    .eq("year", year)
-    .eq("document_type", "invoice");
-
-  const rows = selectedCommunityIds.map((communityId, index) => {
-    const amount = parseDecimal(formData.get(`amount_${communityId}`));
-    const vatRate = parseDecimal(formData.get(`vat_${communityId}`), 100);
-    if (amount === null || vatRate === null) {
-      redirect("/invoices/create-month?message=Revisa los importes y el IVA.");
-    }
-    const totals = calculateTotals(amount, vatRate);
-    const subject = requiredText(formData.get(`subject_${communityId}`)) || `Factura ${month}/${year}`;
-
-    return {
-      owner_id: user.id,
-      community_id: communityId,
-      document_type: "invoice" as const,
-      invoice_number: documentNumber("invoice", year, (count ?? 0) + index + 1),
-      invoice_date: `${year}-${String(month).padStart(2, "0")}-01`,
-      month,
-      year,
-      subject,
-      amount,
-      vat_rate: vatRate,
-      vat_amount: totals.vatAmount,
-      total: totals.total,
-      status: "draft" as const,
-      notes: nullableText(formData.get(`notes_${communityId}`)),
-      items: [
-        {
-          description: subject,
-          amount,
-          vat_rate: vatRate,
-          vat_amount: totals.vatAmount,
-          total: totals.total,
-          sort_order: 0,
-        },
-      ],
-    };
+  const { data: ids, error } = await supabase.rpc("create_monthly_drafts", {
+    p_operation_id: operationId, p_month: month, p_year: year, p_rows: rows,
+    p_confirm_duplicates: formData.get("confirm_duplicates") === "yes",
   });
-
-  const { data: createdInvoices, error } = await supabase.rpc("save_documents", { p_rows: rows });
-  if (error || !createdInvoices || createdInvoices.length !== rows.length) {
-    redirect("/invoices/create-month?message=No se pudieron guardar los borradores. Revisa los clientes y los importes.");
+  if (error || !ids) {
+    const message = error?.code === "23505"
+      ? (es ? "Ya existen facturas en este periodo. Confirma si deseas crear otras adicionales." : "Invoices already exist in this period. Confirm to create additional ones.")
+      : (es ? "No se pudo completar el cierre. Comprueba el plan, los datos y la disponibilidad del servicio." : "Could not complete closing. Check the plan, details and service availability.");
+    redirect(`/invoices/create-month?${new URLSearchParams({ message })}`);
   }
-
   revalidatePath("/invoices");
   revalidatePath("/dashboard");
-  redirect(`/invoices?message=${encodeURIComponent(`Se han creado ${createdInvoices.length} facturas en borrador.`)}`);
+  redirect(`/invoices?${new URLSearchParams({ message: es ? `${ids.length} borradores preparados.` : `${ids.length} drafts prepared.` })}`);
 }
 
 async function createDocumentAction(formData: FormData, documentType: DocumentType) {
   const user = await requireUser();
+  await enforceActionLimit("mutation", user.id, "/dashboard");
   const supabase = await createClient();
   const limitError = await assertCanCreateDocuments(supabase, user.id);
 
@@ -343,6 +289,7 @@ async function createDocumentAction(formData: FormData, documentType: DocumentTy
 
 async function updateDocumentAction(formData: FormData, documentType: DocumentType) {
   const user = await requireUser();
+  await enforceActionLimit("mutation", user.id, "/dashboard");
   const id = requiredText(formData.get("id"));
   const supabase = await createClient();
   const payload = readDocument(formData, documentType, `${basePath(documentType)}/${encodeURIComponent(id)}/edit`);

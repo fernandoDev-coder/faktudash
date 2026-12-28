@@ -15,6 +15,7 @@
     "build:clean": "node scripts/clean-build.mjs",
     "start": "next start",
     "lint": "eslint",
+    "check:launch": "node scripts/check-launch.mjs",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "node --test tests/*.test.mjs",
     "sync:special-access": "node scripts/sync-special-access.mjs",

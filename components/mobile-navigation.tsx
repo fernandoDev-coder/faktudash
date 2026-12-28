@@ -22,24 +22,31 @@ export function MobileNavigation({
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     if (!open) return;
-    const dismiss = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setOpen(false);
-        triggerRef.current?.focus();
+    const trigger = triggerRef.current;
+    const panel = panelRef.current;
+    panel?.querySelector<HTMLElement>("a,button")?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") { event.preventDefault(); setOpen(false); }
+      if (event.key === "Tab") {
+        const controls = Array.from(panel?.querySelectorAll<HTMLElement>("a,button") ?? []);
+        const index = controls.indexOf(document.activeElement as HTMLElement);
+        event.preventDefault();
+        controls[(index + (event.shiftKey ? -1 : 1) + controls.length) % controls.length]?.focus();
       }
     };
-    window.addEventListener("keydown", dismiss);
-    return () => window.removeEventListener("keydown", dismiss);
+    document.addEventListener("keydown", onKey);
+    return () => { document.removeEventListener("keydown", onKey); trigger?.focus(); };
   }, [open]);
 
   return (
     <div className="lg:hidden print:hidden">
       <button
-        type="button"
         ref={triggerRef}
+        type="button"
         className="mobile-menu-trigger"
         aria-expanded={open}
         aria-controls="mobile-navigation"
@@ -53,8 +60,8 @@ export function MobileNavigation({
 
       {open ? (
         <>
-          <button className="mobile-nav-backdrop" type="button" tabIndex={-1} aria-label={closeLabel} onClick={() => setOpen(false)} />
-          <nav id="mobile-navigation" className="mobile-nav-panel" aria-label={menuLabel}>
+          <button tabIndex={-1} className="mobile-nav-backdrop" type="button" aria-label={closeLabel} onClick={() => setOpen(false)} />
+          <nav ref={panelRef} id="mobile-navigation" className="mobile-nav-panel" aria-label={menuLabel}>
             {items.map((item) => {
               const active = pathname === item.href || (item.href !== "/dashboard" && pathname.startsWith(`${item.href}/`));
               return (

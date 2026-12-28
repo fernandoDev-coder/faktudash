@@ -1,6 +1,5 @@
 import "server-only";
 
-import { canUseAuthEnvironment } from "@/lib/supabase/environment";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createServerClient } from "@supabase/ssr";
@@ -8,6 +7,9 @@ import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import type { User } from "@supabase/supabase-js";
 import type { Database } from "@/lib/types";
 import { sessionCookies } from "@/lib/supabase/session-cookies";
+import { hasMfaAccess } from "@/lib/supabase/mfa";
+import { enforceActionLimit } from "@/lib/rate-limit";
+import { canUseAuthEnvironment } from "@/lib/supabase/environment";
 
 type CreateClientOptions = {
   persistSession?: boolean;
@@ -80,6 +82,9 @@ export async function requireUser(): Promise<User> {
   if (!user) {
     redirect("/login");
   }
+
+  if (!await hasMfaAccess(await createClient())) redirect("/auth/mfa");
+  await enforceActionLimit("read", user.id, "/login");
 
   return user;
 }

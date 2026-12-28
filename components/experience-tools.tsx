@@ -155,7 +155,10 @@ export function ExperienceTools({ labels }: { labels: ExperienceLabels }) {
         setNotice(labels.copied);
       }
     } catch (error) {
-      if ((error as DOMException).name !== "AbortError") setNotice("");
+      const es = document.documentElement.lang === "es";
+      setNotice((error as DOMException).name === "AbortError"
+        ? (es ? "Se ha cancelado la acción." : "Sharing cancelled.")
+        : (es ? "No se pudo compartir el enlace." : "Could not share the link."));
     }
     window.setTimeout(() => setNotice(""), 2200);
   }
@@ -259,6 +262,12 @@ export function ExperienceTools({ labels }: { labels: ExperienceLabels }) {
               <Icon name="search" />
               <input
                 ref={searchRef}
+                onKeyDown={(event) => {
+                  if (event.key === "ArrowDown") {
+                    event.preventDefault();
+                    dialogRef.current?.querySelector<HTMLButtonElement>(".command-item")?.focus();
+                  }
+                }}
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder={labels.commandPlaceholder}
@@ -298,7 +307,7 @@ export function ExperienceTools({ labels }: { labels: ExperienceLabels }) {
             <p className="command-hint">{labels.shortcuts}: Ctrl/⌘ K · Alt T · Alt H · Alt D · Alt I</p>
           </dialog>
 
-      <p className="sr-only" aria-live="polite">{notice}</p>
+      <p className={notice ? "tool-notice" : "sr-only"} aria-live="polite">{notice}</p>
     </>
   );
 }

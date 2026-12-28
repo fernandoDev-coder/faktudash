@@ -81,6 +81,97 @@ test("security migrations execute against PostgreSQL and enforce access/atomicit
       await db.query("delete from public.invoices where id=$1",[id]);
     });
 
+    await t.test("rate N+1, independent actors, denied public calls and TTL", async () => {
+      await actor(a, "aal1", "service_role");
+      const key = "a".repeat(64);
+      const calls = await Promise.all(Array.from({ length: 6 }, () => db.query("select public.consume_rate_limit($1,5,60) as result",[key])));
+      assert.equal(calls.filter((x) => x.rows[0].result.allowed).length,5);
+      assert.equal(calls[5].rows[0].result.allowed,false);
+      assert.ok(calls[5].rows[0].result.retry_after > 0);
+      assert.equal((await db.query("select public.consume_rate_limit($1,5,60) as r",["b".repeat(64)])).rows[0].r.allowed,true);
+      await owner();
+      await db.query("update public.request_limits set expires_at=now()-interval '1 second' where key=$1",[key]);
+      await actor(a,"aal1","service_role");
+      assert.equal((await db.query("select public.consume_rate_limit($1,5,60) as r",[key])).rows[0].r.allowed,true);
+      await actor(a);
+      await assert.rejects(db.query("select public.consume_rate_limit($1,5,60)",[key]), /permission denied/);
+    });
+
+    await t.test("owner isolation, admin aal1 denied, aal2 admin and no self-escalation", async () => {
+      await actor(a);
+      assert.deepEqual((await db.query("select id from public.communities")).rows.map((r)=>r.id),[community]);
+      await assert.rejects(db.query("update public.profiles set is_super_admin=true where id=$1",[a]),/service role|permission denied/);
+      assert.equal((await db.query("select is_super_admin from public.profiles where id=$1",[a])).rows[0].is_super_admin,false);
+      await actor(admin);
+      assert.equal((await db.query("select public.mfa_required() as r")).rows[0].r,true);
+      assert.equal((await db.query("select id from public.profiles")).rows.length,0);
+      await actor(admin,"aal2");
+      assert.equal((await db.query("select id from public.profiles")).rows.length,0);
+      await owner();
+      await db.query("insert into auth.mfa_factors(user_id,status) values($1,'verified')",[admin]);
+      await actor(admin,"aal2");
+      assert.equal((await db.query("select id from public.profiles")).rows.length,3);
+      await actor(null,"aal1","anon");
+      await assert.rejects(db.query("select public.create_monthly_drafts($1,11,2026,'[]',false)",[randomUUID()]),/permission denied/);
+    });
+
+    await t.test("revoked sessions and removed admin factors reject previously elevated claims", async () => {
+      await owner();
+      await db.query("delete from auth.sessions where user_id=$1",[a]);
+      await actor(a,"aal2");
+      assert.equal((await db.query("select id from public.communities")).rows.length,0);
+      await owner();
+      await db.query("insert into auth.sessions(id,user_id) values($1,$2)",[sessions.get(a),a]);
+      await db.query("delete from auth.mfa_factors where user_id=$1",[admin]);
+      await actor(admin,"aal2");
+      assert.equal((await db.query("select public.is_super_admin() as r")).rows[0].r,false);
+      assert.equal((await db.query("select id from public.profiles")).rows.length,0);
+    });
+
+    await t.test("enabled factor blocks aal1 via RLS and privileged fiscal RPC", async () => {
+      await owner();
+      await db.query("insert into auth.mfa_factors(user_id,status) values($1,'verified')",[a]);
+      await actor(a);
+      assert.equal((await db.query("select id from public.communities")).rows.length,0);
+      await assert.rejects(db.query("select public.issue_invoice($1)",[randomUUID()]),/MFA required/);
+      await assert.rejects(db.query("select public.issue_invoice_internal($1)",[randomUUID()]),/permission denied/);
+      await assert.rejects(db.query("insert into public.communities(owner_id,name) values($1,'blocked')",[a]),/row-level security/);
+      await actor(a,"aal2");
+      assert.equal((await db.query("select id from public.communities")).rows.length,1);
+    });
+
+    await t.test("monthly retries return same IDs, duplicates need confirmation, plan and ownership hold", async () => {
+      await actor(a,"aal2");
+      const op=randomUUID();
+      const rows=JSON.stringify([{ community_id:community,amount:120,vat_rate:21,subject:"Maintenance",notes:null }]);
+      const sql="select public.create_monthly_drafts($1,11,2026,$2::jsonb,$3) as ids";
+      const responses=await Promise.all(Array.from({length:3},()=>db.query(sql,[op,rows,false])));
+      assert.deepEqual(responses[0].rows,responses[1].rows);
+      assert.deepEqual(responses[1].rows,responses[2].rows);
+      assert.equal((await db.query("select total from public.invoices")).rows[0].total,"145.20");
+      assert.equal((await db.query("select count(*)::int as n from public.invoice_items")).rows[0].n,1);
+      await assert.rejects(db.query(sql,[randomUUID(),rows,false]),/duplicate confirmation/);
+      await db.query(sql,[randomUUID(),rows,true]);
+      assert.equal((await db.query("select count(*)::int as n from public.invoices")).rows[0].n,2);
+      await assert.rejects(db.query(sql,[op,rows,true]),/idempotency key reused/);
+      await assert.rejects(db.query(sql,[randomUUID(),JSON.stringify([{community_id:foreign,amount:1,vat_rate:21,subject:"bad"}]),true]),/community not owned/);
+      await actor(b);
+      await assert.rejects(db.query(sql,[randomUUID(),rows,true]),/Premium required/);
+    });
+
+    await t.test("mid-batch failure rolls back drafts, items, audit and operation", async () => {
+      await actor(a,"aal2");
+      const second=randomUUID();
+      await db.query("insert into public.communities(id,owner_id,name) values($1,$2,'second')",[second,a]);
+      const op=randomUUID();
+      const row={community_id:community,amount:120,vat_rate:21,subject:"Maintenance"};
+      const sql="select public.create_monthly_drafts($1,12,2026,$2::jsonb,true) as ids";
+      await assert.rejects(db.query(sql,[op,JSON.stringify([row,{...row,community_id:second,amount:-1}])]),/invalid monthly row/);
+      assert.equal((await db.query("select count(*)::int as n from public.invoices where month=12")).rows[0].n,0);
+      const success=await db.query(sql,[op,JSON.stringify([row,{...row,community_id:second}])]);
+      assert.equal(success.rows[0].ids.length,2);
+    });
+
     await t.test("webhook leases reject concurrent processing and accept retry after failure", async () => {
       await owner();
       await db.exec("insert into public.billing_events(event_id,type,payload) values('evt_test','test','{}')");

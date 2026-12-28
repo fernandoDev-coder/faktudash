@@ -1,5 +1,6 @@
 import { canUseAuthEnvironment } from "@/lib/supabase/environment";
 import { NextResponse } from "next/server";
+import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 import Stripe from "stripe";
 import { getStripe } from "@/lib/stripe";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -41,6 +42,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "No se pudo registrar el evento de facturación." }, { status: 500 });
   }
 
+  const limit = await checkRateLimit("webhook", event.account || "platform");
+  if (!limit.allowed) return rateLimitResponse(limit);
   const { data: claim, error: claimError } = await admin.rpc("claim_billing_event", { p_event_id: event.id });
   if (claim?.status === "done") return NextResponse.json({ received: true, duplicate: true });
   if (claimError || claim?.status !== "acquired" || !claim.token) {
