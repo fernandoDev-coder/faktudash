@@ -1,3 +1,4 @@
+import { canUseAuthEnvironment } from "@/lib/supabase/environment";
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { getStripe } from "@/lib/stripe";
@@ -5,6 +6,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import type { ProfilePlan } from "@/lib/types";
 
 export async function POST(request: Request) {
+  if (!canUseAuthEnvironment()) return NextResponse.json({ error: "Servicio no disponible." }, { status: 503 });
   const signature = request.headers.get("stripe-signature");
   const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
 
