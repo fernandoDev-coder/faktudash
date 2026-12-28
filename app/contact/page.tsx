@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { BrandLogo } from "@/components/brand-logo";
 import { buttonClass } from "@/components/button-styles";
@@ -5,9 +6,15 @@ import { ContactForm } from "@/components/contact-form";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { LegalFooter } from "@/components/legal-footer";
 import { SocialShareButtons } from "@/components/social-share-buttons";
-import { contactEmails } from "@/lib/beta-config";
+import { contactEmails, contactHref } from "@/lib/beta-config";
 import { getDictionary, getLocale } from "@/lib/i18n";
-import { getAbsoluteUrl } from "@/lib/site-url";
+import { getPublicShareUrl } from "@/lib/site-url";
+
+export const metadata: Metadata = {
+  title: "Contacto",
+  description: "Contacta con FaktuDash para consultas sobre la beta y la gestión de tu cuenta.",
+  alternates: { canonical: "/contact" },
+};
 
 export default async function ContactPage() {
   const locale = await getLocale();
@@ -16,7 +23,7 @@ export default async function ContactPage() {
   const languageLabels = { language: t.common.language, es: t.common.spanish, en: t.common.english };
 
   return (
-    <main className="flex min-h-screen flex-col bg-zinc-50 text-zinc-950">
+    <main id="main-content" tabIndex={-1} className="flex min-h-screen flex-col bg-zinc-50 text-zinc-950">
       <section className="mx-auto w-full max-w-6xl flex-1 px-4 py-5 sm:px-6 sm:py-8 lg:px-8">
         <header className="flex flex-wrap items-center justify-between gap-3">
           <BrandLogo href="/" />
@@ -31,15 +38,15 @@ export default async function ContactPage() {
             <p className="text-sm font-semibold uppercase tracking-[0.18em] text-blue-700">{copy.eyebrow}</p>
             <h1 className="mt-3 text-3xl font-semibold leading-tight sm:text-5xl">{copy.title}</h1>
             <p className="mt-4 max-w-lg leading-7 text-zinc-600">{copy.description}</p>
-            <a href={`mailto:${contactEmails.support}`} className="mt-5 inline-block font-medium text-blue-700 hover:underline">
+            <a href={contactHref(contactEmails.support)} className="mt-5 inline-block font-medium text-blue-700 hover:underline">
               {contactEmails.support}
             </a>
             <div className="mt-8">
-              <SocialShareButtons label={copy.share} url={getAbsoluteUrl("/contact")} title="FaktuDash" />
+              <SocialShareButtons label={copy.share} url={getPublicShareUrl("/contact")} title="FaktuDash" />
             </div>
           </div>
 
-          <section className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm sm:p-7" aria-labelledby="contact-form-title">
+          <section className="rounded-xl border border-zinc-200 bg-white p-5 sm:p-7" aria-labelledby="contact-form-title">
             <h2 id="contact-form-title" className="text-xl font-semibold">{copy.formTitle}</h2>
             <p className="mt-2 text-sm leading-6 text-zinc-600">{copy.formHelp}</p>
             <div className="mt-6">

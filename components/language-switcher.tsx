@@ -15,7 +15,8 @@ export function LanguageSwitcher({
           <input type="hidden" name="locale" value={item} />
           <button
             type="submit"
-            className={`h-7 rounded px-2 text-xs font-semibold transition ${
+            aria-pressed={locale === item}
+            className={`h-9 sm:h-7 rounded px-2 text-xs font-semibold transition ${
               locale === item ? "bg-blue-700 text-white" : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950"
             }`}
           >

@@ -4,6 +4,20 @@ import { createServerClient } from "@supabase/ssr";
 import { sessionCookies, SESSION_PREFERENCE_COOKIE } from "../lib/supabase/session-cookies.ts";
 import { safeAuthRedirect } from "../lib/supabase/auth-redirect.ts";
 
+test("production auth cookies require HTTPS, including refresh writes", () => {
+  const previous = process.env.NODE_ENV;
+  let actual;
+  try {
+    process.env.NODE_ENV = "production";
+    const adapter = sessionCookies({ getAll: () => [], setAll: (cookies) => { actual = cookies; } });
+    adapter.setAll([{ name: "synthetic-session", value: "synthetic", options: { path: "/", secure: false } }]);
+    assert.equal(actual[0].options.secure, true);
+  } finally {
+    if (previous === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = previous;
+  }
+});
+
 function fixture() {
   const values = new Map();
   const writes = [];
@@ -66,6 +80,9 @@ for (const remember of [false, true]) {
     const activeWrites = f.writes.filter(({ name, value }) => name.startsWith("sb-") && value);
     assert.ok(activeWrites.length > 0);
     for (const { options } of activeWrites) {
+      assert.equal(options.httpOnly, true);
+      assert.equal(options.sameSite, "lax");
+      assert.equal(options.path, "/");
       if (remember) assert.ok(options.maxAge > 0);
       else {
         assert.equal(options.maxAge, undefined);
@@ -86,6 +103,23 @@ for (const remember of [false, true]) {
     }
   });
 }
+
+test("HTTPS auth cookies are Secure and HttpOnly, including fragmented deletes", () => {
+  const previous = process.env.NEXT_PUBLIC_SITE_URL;
+  process.env.NEXT_PUBLIC_SITE_URL = "https://app.example.test";
+  try {
+    let written;
+    sessionCookies({ getAll: () => [], setAll: (cookies) => { written = cookies; } }, false).setAll([
+      { name: "sb-test-auth-token.0", value: "synthetic", options: { httpOnly: false, secure: false, sameSite: "none" } },
+      { name: "sb-test-auth-token.1", value: "", options: {} },
+    ]);
+    for (const cookie of written) { assert.equal(cookie.options.httpOnly, true); assert.equal(cookie.options.secure, true); }
+    assert.equal(written[1].options.maxAge, 0);
+  } finally {
+    if (previous === undefined) delete process.env.NEXT_PUBLIC_SITE_URL;
+    else process.env.NEXT_PUBLIC_SITE_URL = previous;
+  }
+});
 
 test("PKCE callback removes the verifier and retains session-only cookies", async () => {
   const f = fixture();

@@ -1,5 +1,9 @@
+import { canUseAuthEnvironment } from "@/lib/supabase/environment";
+import { hasMfaAccess } from "@/lib/supabase/mfa";
+import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 import { NextResponse } from "next/server";
 import { createAuditLog } from "@/lib/audit";
+import { csvCell } from "@/lib/csv";
 import { canExportInvoices, getProfileForLimits } from "@/lib/plan-limits";
 import { createClient } from "@/lib/supabase/server";
 import { invoiceStatuses, type InvoiceStatus, type InvoiceWithCommunity } from "@/lib/types";
@@ -29,6 +33,7 @@ const csvHeaders = [
 ] as const;
 
 export async function GET(request: Request) {
+  if (!canUseAuthEnvironment()) return csvError("No autenticado.", 401);
   const supabase = await createClient();
   const {
     data: { user },
@@ -37,6 +42,9 @@ export async function GET(request: Request) {
   if (!user) {
     return csvError("No autenticado.", 401);
   }
+  if (!await hasMfaAccess(supabase)) return csvError("MFA required.", 403);
+  const limit = await checkRateLimit("export", user.id);
+  if (!limit.allowed) return rateLimitResponse(limit);
 
   const profile = await getProfileForLimits(supabase, user.id);
 
@@ -159,12 +167,6 @@ function toCsv(invoices: InvoiceWithCommunity[]) {
   ]);
 
   return [csvHeaders, ...rows].map((row) => row.map(csvCell).join(",")).join("\r\n");
-}
-
-function csvCell(value: string | number) {
-  const stringValue = String(value ?? "");
-  const safeValue = /^[=+\-@\t]/.test(stringValue) ? `'${stringValue}` : stringValue;
-  return `"${safeValue.replaceAll('"', '""')}"`;
 }
 
 function formatCsvNumber(value: number) {

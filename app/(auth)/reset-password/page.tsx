@@ -1,3 +1,4 @@
+import { canUseAuthEnvironment } from "@/lib/supabase/environment";
 import Link from "next/link";
 import { updateRecoveredPasswordAction } from "@/app/actions/auth";
 import { BrandLogo } from "@/components/brand-logo";
@@ -14,6 +15,7 @@ export default async function ResetPasswordPage({
 }: {
   searchParams: Promise<{ message?: string }>;
 }) {
+  if (!canUseAuthEnvironment()) return null;
   const { message } = await searchParams;
   const locale = await getLocale();
   const t = getDictionary(locale);
@@ -24,9 +26,9 @@ export default async function ResetPasswordPage({
   } = await supabase.auth.getUser();
 
   return (
-    <main className="flex min-h-screen flex-col bg-zinc-50">
+    <main id="main-content" tabIndex={-1} className="flex min-h-screen flex-col bg-zinc-50">
       <section className="flex flex-1 items-center justify-center px-4 py-6 sm:py-10">
-        <div className="w-full max-w-md rounded-lg border border-zinc-200 bg-white p-5 shadow-sm sm:p-8">
+        <div className="w-full max-w-md rounded-lg border border-zinc-200 bg-white p-5 sm:p-8">
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
             <BrandLogo href="/" />
             <LanguageSwitcher locale={locale} labels={languageLabels} />

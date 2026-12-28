@@ -1,12 +1,14 @@
 "use server";
 
+import { getLocale } from "@/lib/i18n";
+import { enforceActionLimit } from "@/lib/rate-limit";
+
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { createAuditLog } from "@/lib/audit";
-import { calculateTotals, documentNumber, nullableText, requiredText, toDecimal } from "@/lib/format";
-import { assertCanCreateDocuments, assertCanUseMonthlyBulkInvoices } from "@/lib/plan-limits";
+import { calculateTotals, nullableText, requiredText, parseDecimal, sumMoney, validDate, validPeriod } from "@/lib/format";
+import { assertCanCreateDocuments } from "@/lib/plan-limits";
 import { createClient, requireUser } from "@/lib/supabase/server";
-import type { Community, DocumentType, InvoiceStatus } from "@/lib/types";
+import type { DocumentType, InvoiceStatus } from "@/lib/types";
 
 const allowedStatuses: InvoiceStatus[] = ["draft", "issued", "cancelled", "corrective"];
 const allowedDocumentTypes: DocumentType[] = ["invoice", "budget"];
@@ -30,7 +32,7 @@ function parseInvoicePayload(formData: FormData) {
   const status = parseDocumentStatus(formData.get("status"), documentType);
   const items = parseLineItems(formData);
 
-  if (!communityId || !invoiceNumber || !invoiceDate || !month || !year) {
+  if (!communityId || !invoiceNumber || !validDate(invoiceDate) || !validPeriod(month, year)) {
     throw new Error("Faltan campos obligatorios del documento.");
   }
 
@@ -46,9 +48,9 @@ function parseInvoicePayload(formData: FormData) {
     throw new Error("Anade al menos un concepto.");
   }
 
-  const amount = items.reduce((sum, item) => sum + item.amount, 0);
-  const vatAmount = items.reduce((sum, item) => sum + item.vat_amount, 0);
-  const total = items.reduce((sum, item) => sum + item.total, 0);
+  const amount = sumMoney(items.map((item) => item.amount));
+  const vatAmount = sumMoney(items.map((item) => item.vat_amount));
+  const total = sumMoney(items.map((item) => item.total));
   const uniqueVatRates = Array.from(new Set(items.map((item) => item.vat_rate)));
 
   return {
@@ -73,39 +75,33 @@ function parseInvoicePayload(formData: FormData) {
 function parseLineItems(formData: FormData): ParsedLineItem[] {
   const raw = requiredText(formData.get("items_json"));
 
-  if (raw) {
-    const parsed = JSON.parse(raw) as Array<{ description?: string; amount?: string; vat_rate?: string }>;
+  const rows: unknown = raw ? JSON.parse(raw) : [{
+    description: formData.get("subject"), amount: formData.get("amount"), vat_rate: formData.get("vat_rate"),
+  }];
+  if (!Array.isArray(rows) || !rows.length || rows.length > 500) throw new Error("Conceptos no válidos.");
 
-    return parsed
-      .map((item, index) => buildLineItem(item.description ?? "", item.amount ?? "0", item.vat_rate ?? "21", index))
-      .filter((item): item is ParsedLineItem => item !== null);
-  }
-
-  const subject = requiredText(formData.get("subject"));
-  const amount = toDecimal(formData.get("amount"));
-  const vatRate = toDecimal(formData.get("vat_rate"), 21);
-  const fallback = buildLineItem(subject, String(amount), String(vatRate), 0);
-
-  return fallback ? [fallback] : [];
+  return rows.map((row: unknown, sort_order) => {
+    if (!row || typeof row !== "object" || !("description" in row) || typeof row.description !== "string"
+      || !("amount" in row) || !("vat_rate" in row)) throw new Error("Concepto no válido.");
+    const description = row.description.trim();
+    const amount = parseDecimal(row.amount);
+    const vat_rate = parseDecimal(row.vat_rate, 100);
+    if (!description || description.length > 2000 || amount === null || vat_rate === null) {
+      throw new Error("Concepto no válido.");
+    }
+    const { vatAmount, total } = calculateTotals(amount, vat_rate);
+    return { description, amount, vat_rate, vat_amount: vatAmount, total, sort_order };
+  });
 }
 
-function buildLineItem(description: string, amountValue: string, vatRateValue: string, index: number) {
-  const cleanDescription = description.trim();
-  const amount = toDecimal(amountValue);
-  const vatRate = toDecimal(vatRateValue, 21);
-
-  if (!cleanDescription) return null;
-
-  const totals = calculateTotals(amount, vatRate);
-
-  return {
-    description: cleanDescription,
-    amount,
-    vat_rate: vatRate,
-    vat_amount: totals.vatAmount,
-    total: totals.total,
-    sort_order: index,
-  };
+function readDocument(formData: FormData, type: DocumentType, path: string) {
+  try {
+    const payload = parseInvoicePayload(formData);
+    if (payload.document_type !== type) throw new Error("Tipo de documento incoherente.");
+    return payload;
+  } catch {
+    redirect(`${path}?message=${encodeURIComponent("Revisa los datos, los conceptos, los importes y el IVA del documento.")}`);
+  }
 }
 
 export async function createInvoiceAction(formData: FormData) {
@@ -126,6 +122,7 @@ export async function updateBudgetAction(formData: FormData) {
 
 export async function deleteInvoiceAction(formData: FormData) {
   const user = await requireUser();
+  await enforceActionLimit("mutation", user.id, "/dashboard");
   const id = requiredText(formData.get("id"));
   const redirectPath = safeDocumentRedirectPath(formData.get("redirect_path"));
   const supabase = await createClient();
@@ -138,7 +135,7 @@ export async function deleteInvoiceAction(formData: FormData) {
     .maybeSingle();
 
   if (existingError || !existingInvoice) {
-    redirect(`${redirectPath}?message=${encodeURIComponent(existingError?.message ?? "Documento no encontrado.")}`);
+    redirect(`${redirectPath}?message=${encodeURIComponent("Documento no encontrado.")}`);
   }
 
   if (existingInvoice.document_type === "invoice" && existingInvoice.status !== "draft") {
@@ -158,7 +155,7 @@ export async function deleteInvoiceAction(formData: FormData) {
     .maybeSingle();
 
   if (error || !deletedInvoice) {
-    redirect(`${redirectPath}?message=${encodeURIComponent(error?.message ?? "Documento no encontrado.")}`);
+    redirect(`${redirectPath}?message=${encodeURIComponent("Documento no encontrado.")}`);
   }
 
   revalidatePath("/invoices");
@@ -169,6 +166,7 @@ export async function deleteInvoiceAction(formData: FormData) {
 
 export async function issueInvoiceAction(formData: FormData) {
   const user = await requireUser();
+  await enforceActionLimit("mutation", user.id, "/dashboard");
   const id = requiredText(formData.get("id"));
 
   try {
@@ -184,6 +182,7 @@ export async function issueInvoiceAction(formData: FormData) {
 
 export async function cancelInvoiceAction(formData: FormData) {
   const user = await requireUser();
+  await enforceActionLimit("mutation", user.id, "/dashboard");
   const id = requiredText(formData.get("id"));
   const reason = requiredText(formData.get("reason"));
 
@@ -200,6 +199,7 @@ export async function cancelInvoiceAction(formData: FormData) {
 
 export async function issueInvoice(invoiceId: string, userId: string) {
   const user = await requireUser();
+  await enforceActionLimit("mutation", user.id, "/dashboard");
 
   if (user.id !== userId) {
     throw new Error("Usuario no autorizado.");
@@ -217,6 +217,7 @@ export async function issueInvoice(invoiceId: string, userId: string) {
 
 export async function cancelInvoice(invoiceId: string, userId: string, reason: string) {
   const user = await requireUser();
+  await enforceActionLimit("mutation", user.id, "/dashboard");
 
   if (user.id !== userId) {
     throw new Error("Usuario no autorizado.");
@@ -234,148 +235,41 @@ export async function cancelInvoice(invoiceId: string, userId: string, reason: s
 
 export async function createMonthlyInvoicesAction(formData: FormData) {
   const user = await requireUser();
+  await enforceActionLimit("monthly", user.id, "/invoices/create-month");
   const supabase = await createClient();
   const month = Number(formData.get("month"));
   const year = Number(formData.get("year"));
-  const confirmDuplicates = formData.get("confirm_duplicates") === "yes";
-  const selectedCommunityIds = Array.from(new Set(formData.getAll("include").map(String)));
-
-  if (!month || !year || selectedCommunityIds.length === 0) {
-    redirect("/invoices/create-month?message=Selecciona mes, año y al menos un cliente.");
+  const operationId = String(formData.get("operation_id") ?? "");
+  const selected = Array.from(new Set(formData.getAll("include").map(String)));
+  const es = await getLocale() === "es";
+  const rows = selected.map((id) => ({
+    community_id: id,
+    amount: parseDecimal(formData.get(`amount_${id}`)) ?? NaN,
+    vat_rate: parseDecimal(formData.get(`vat_${id}`), 100) ?? NaN,
+    subject: requiredText(formData.get(`subject_${id}`)),
+    notes: nullableText(formData.get(`notes_${id}`)),
+  }));
+  if (!validPeriod(month, year) || rows.length > 500 || !/^[0-9a-f-]{36}$/i.test(operationId) || !rows.length || rows.some((row) => !row.subject || !Number.isFinite(row.amount) || row.amount < 0 || !Number.isFinite(row.vat_rate) || row.vat_rate < 0 || row.vat_rate > 100)) {
+    redirect(`/invoices/create-month?${new URLSearchParams({ message: es ? "Revisa los datos del cierre mensual." : "Check the monthly closing details." })}`);
   }
-
-  const bulkError = await assertCanUseMonthlyBulkInvoices(supabase, user.id);
-  if (bulkError) {
-    redirect(`/invoices/create-month?message=${encodeURIComponent(bulkError)}`);
-  }
-
-  const limitError = await assertCanCreateDocuments(supabase, user.id, selectedCommunityIds.length);
-  if (limitError) {
-    redirect(`/invoices/create-month?message=${encodeURIComponent(limitError)}`);
-  }
-
-  const { data: duplicates, error: duplicateError } = await supabase
-    .from("invoices")
-    .select("community_id")
-    .eq("owner_id", user.id)
-    .eq("document_type", "invoice")
-    .eq("month", month)
-    .eq("year", year)
-    .in("community_id", selectedCommunityIds);
-
-  if (duplicateError) {
-    redirect(`/invoices/create-month?message=${encodeURIComponent(duplicateError.message)}`);
-  }
-
-  if ((duplicates?.length ?? 0) > 0 && !confirmDuplicates) {
-    redirect(
-      `/invoices/create-month?month=${month}&year=${year}&message=${encodeURIComponent(
-        "Ya existen facturas para algun cliente seleccionado. Confirma los duplicados para continuar.",
-      )}`,
-    );
-  }
-
-  const { count } = await supabase
-    .from("invoices")
-    .select("id", { count: "exact", head: true })
-    .eq("owner_id", user.id)
-    .eq("year", year)
-    .eq("document_type", "invoice");
-
-  const { data: selectedCommunities, error: communitiesError } = await supabase
-    .from("communities")
-    .select("*")
-    .eq("owner_id", user.id)
-    .in("id", selectedCommunityIds);
-
-  if (communitiesError) {
-    redirect(`/invoices/create-month?message=${encodeURIComponent(communitiesError.message)}`);
-  }
-
-  const communitiesById = new Map((selectedCommunities ?? []).map((community) => [community.id, community]));
-
-  if (communitiesById.size !== selectedCommunityIds.length) {
-    redirect("/invoices/create-month?message=Alguno de los clientes seleccionados no existe o no pertenece a tu cuenta.");
-  }
-
-  const rows = selectedCommunityIds.map((communityId, index) => {
-    const community = communitiesById.get(communityId);
-    const amount = toDecimal(formData.get(`amount_${communityId}`));
-    const vatRate = toDecimal(formData.get(`vat_${communityId}`), 21);
-    const totals = calculateTotals(amount, vatRate);
-    const subject = requiredText(formData.get(`subject_${communityId}`)) || `Factura ${month}/${year}`;
-
-    return {
-      owner_id: user.id,
-      community_id: communityId,
-      document_type: "invoice" as const,
-      ...snapshotFromCommunity(community),
-      invoice_number: documentNumber("invoice", year, (count ?? 0) + index + 1),
-      invoice_date: `${year}-${String(month).padStart(2, "0")}-01`,
-      month,
-      year,
-      subject,
-      amount,
-      vat_rate: vatRate,
-      vat_amount: totals.vatAmount,
-      total: totals.total,
-      status: "draft" as const,
-      notes: nullableText(formData.get(`notes_${communityId}`)),
-      items: [
-        {
-          description: subject,
-          amount,
-          vat_rate: vatRate,
-          vat_amount: totals.vatAmount,
-          total: totals.total,
-          sort_order: 0,
-        },
-      ],
-    };
+  const { data: ids, error } = await supabase.rpc("create_monthly_drafts", {
+    p_operation_id: operationId, p_month: month, p_year: year, p_rows: rows,
+    p_confirm_duplicates: formData.get("confirm_duplicates") === "yes",
   });
-
-  const { data: createdInvoices, error } = await supabase
-    .from("invoices")
-    .insert(
-      rows.map((row) => {
-        const { items, ...invoiceRow } = row;
-        void items;
-        return invoiceRow;
-      }),
-    )
-    .select("id, community_id");
-
-  if (error || !createdInvoices) {
-    redirect(`/invoices/create-month?message=${encodeURIComponent(error?.message ?? "No se pudieron crear las facturas.")}`);
+  if (error || !ids) {
+    const message = error?.code === "23505"
+      ? (es ? "Ya existen facturas en este periodo. Confirma si deseas crear otras adicionales." : "Invoices already exist in this period. Confirm to create additional ones.")
+      : (es ? "No se pudo completar el cierre. Comprueba el plan, los datos y la disponibilidad del servicio." : "Could not complete closing. Check the plan, details and service availability.");
+    redirect(`/invoices/create-month?${new URLSearchParams({ message })}`);
   }
-
-  await Promise.all(
-    createdInvoices.map((invoice) => createAuditLog(supabase, user.id, "invoice", invoice.id, "invoice_created", { source: "monthly_bulk" })),
-  );
-
-  const itemsByCommunity = new Map(rows.map((row) => [row.community_id, row.items]));
-  const itemRows = createdInvoices.flatMap((invoice) =>
-    (itemsByCommunity.get(invoice.community_id) ?? []).map((item) => ({
-      owner_id: user.id,
-      invoice_id: invoice.id,
-      ...item,
-    })),
-  );
-
-  if (itemRows.length) {
-    const { error: itemError } = await supabase.from("invoice_items").insert(itemRows);
-    if (itemError) {
-      redirect(`/invoices/create-month?message=${encodeURIComponent(itemError.message)}`);
-    }
-  }
-
   revalidatePath("/invoices");
   revalidatePath("/dashboard");
-  redirect(`/invoices?message=${encodeURIComponent(`Se han creado ${createdInvoices.length} facturas en borrador.`)}`);
+  redirect(`/invoices?${new URLSearchParams({ message: es ? `${ids.length} borradores preparados.` : `${ids.length} drafts prepared.` })}`);
 }
 
 async function createDocumentAction(formData: FormData, documentType: DocumentType) {
   const user = await requireUser();
+  await enforceActionLimit("mutation", user.id, "/dashboard");
   const supabase = await createClient();
   const limitError = await assertCanCreateDocuments(supabase, user.id);
 
@@ -383,42 +277,11 @@ async function createDocumentAction(formData: FormData, documentType: DocumentTy
     redirect(`${basePath(documentType)}?message=${encodeURIComponent(limitError)}`);
   }
 
-  const payload = parseInvoicePayload(formData);
-  const snapshot = await getCommunitySnapshotOrRedirect(supabase, user.id, payload.community_id, `${basePath(documentType)}/new`);
-
-  if (payload.document_type !== documentType) {
-    throw new Error("Tipo de documento incoherente.");
+  const payload = readDocument(formData, documentType, `${basePath(documentType)}/new`);
+  const { data, error } = await supabase.rpc("save_documents", { p_rows: [payload] });
+  if (error || !data?.[0]) {
+    redirect(`${basePath(documentType)}/new?message=No se pudo crear el documento. Revisa los datos del cliente.`);
   }
-
-  const { items, ...invoicePayload } = payload;
-  const { data: createdInvoice, error } = await supabase
-    .from("invoices")
-    .insert({
-      owner_id: user.id,
-      ...snapshot,
-      ...invoicePayload,
-    })
-    .select("id")
-    .single();
-
-  if (error || !createdInvoice) {
-    redirect(`${basePath(documentType)}/new?message=${encodeURIComponent(error?.message ?? "No se pudo crear el documento.")}`);
-  }
-
-  const { error: itemError } = await supabase.from("invoice_items").insert(
-    items.map((item) => ({
-      owner_id: user.id,
-      invoice_id: createdInvoice.id,
-      ...item,
-    })),
-  );
-
-  if (itemError) {
-    await supabase.from("invoices").delete().eq("id", createdInvoice.id).eq("owner_id", user.id);
-    redirect(`${basePath(documentType)}/new?message=${encodeURIComponent(itemError.message)}`);
-  }
-
-  await createAuditLog(supabase, user.id, documentType, createdInvoice.id, documentType === "invoice" ? "invoice_created" : "budget_created");
 
   revalidateDocumentPaths(documentType);
   redirect(basePath(documentType));
@@ -426,14 +289,10 @@ async function createDocumentAction(formData: FormData, documentType: DocumentTy
 
 async function updateDocumentAction(formData: FormData, documentType: DocumentType) {
   const user = await requireUser();
+  await enforceActionLimit("mutation", user.id, "/dashboard");
   const id = requiredText(formData.get("id"));
   const supabase = await createClient();
-  const payload = parseInvoicePayload(formData);
-  const snapshot = await getCommunitySnapshotOrRedirect(supabase, user.id, payload.community_id, `${basePath(documentType)}/${id}/edit`);
-
-  if (payload.document_type !== documentType) {
-    throw new Error("Tipo de documento incoherente.");
-  }
+  const payload = readDocument(formData, documentType, `${basePath(documentType)}/${encodeURIComponent(id)}/edit`);
 
   const { data: existingDocument, error: existingError } = await supabase
     .from("invoices")
@@ -444,7 +303,7 @@ async function updateDocumentAction(formData: FormData, documentType: DocumentTy
     .maybeSingle();
 
   if (existingError || !existingDocument) {
-    redirect(`${basePath(documentType)}/${id}/edit?message=${encodeURIComponent(existingError?.message ?? "Documento no encontrado.")}`);
+    redirect(`${basePath(documentType)}/${id}/edit?message=${encodeURIComponent("Documento no encontrado.")}`);
   }
 
   if (documentType === "invoice" && existingDocument.status !== "draft") {
@@ -455,88 +314,13 @@ async function updateDocumentAction(formData: FormData, documentType: DocumentTy
     );
   }
 
-  const { items, ...invoicePayload } = payload;
-
-  const { data: updatedInvoice, error } = await supabase
-    .from("invoices")
-    .update({ ...snapshot, ...invoicePayload })
-    .eq("id", id)
-    .eq("owner_id", user.id)
-    .eq("document_type", documentType)
-    .select("id")
-    .maybeSingle();
-
-  if (error || !updatedInvoice) {
-    redirect(`${basePath(documentType)}/${id}/edit?message=${encodeURIComponent(error?.message ?? "Documento no encontrado.")}`);
+  const { data, error } = await supabase.rpc("save_documents", { p_rows: [payload], p_id: id });
+  if (error || data?.[0] !== id) {
+    redirect(`${basePath(documentType)}/${encodeURIComponent(id)}/edit?message=No se pudo actualizar el documento.`);
   }
-
-  const { error: deleteItemsError } = await supabase.from("invoice_items").delete().eq("invoice_id", id).eq("owner_id", user.id);
-
-  if (deleteItemsError) {
-    redirect(`${basePath(documentType)}/${id}/edit?message=${encodeURIComponent(deleteItemsError.message)}`);
-  }
-
-  const { error: itemError } = await supabase.from("invoice_items").insert(
-    items.map((item) => ({
-      owner_id: user.id,
-      invoice_id: id,
-      ...item,
-    })),
-  );
-
-  if (itemError) {
-    redirect(`${basePath(documentType)}/${id}/edit?message=${encodeURIComponent(itemError.message)}`);
-  }
-
-  await createAuditLog(supabase, user.id, documentType, id, documentType === "invoice" ? "invoice_updated" : "budget_updated");
 
   revalidateDocumentPaths(documentType);
   redirect(basePath(documentType));
-}
-
-async function getCommunitySnapshot(
-  supabase: Awaited<ReturnType<typeof createClient>>,
-  ownerId: string,
-  communityId: string,
-) {
-  const { data: community, error } = await supabase
-    .from("communities")
-    .select("*")
-    .eq("id", communityId)
-    .eq("owner_id", ownerId)
-    .maybeSingle();
-
-  if (error || !community) {
-    throw new Error("El cliente seleccionado no existe o no pertenece a tu cuenta.");
-  }
-
-  return snapshotFromCommunity(community);
-}
-
-async function getCommunitySnapshotOrRedirect(
-  supabase: Awaited<ReturnType<typeof createClient>>,
-  ownerId: string,
-  communityId: string,
-  path: string,
-) {
-  try {
-    return await getCommunitySnapshot(supabase, ownerId, communityId);
-  } catch (error) {
-    redirect(`${path}?message=${encodeURIComponent((error as Error).message)}`);
-  }
-}
-
-function snapshotFromCommunity(community?: Community | null) {
-  return {
-    community_name: community?.name ?? null,
-    community_tax_id: community?.tax_id ?? null,
-    community_address: community?.address ?? null,
-    community_postal_code: community?.postal_code ?? null,
-    community_city: community?.city ?? null,
-    community_province: community?.province ?? null,
-    community_email: community?.email ?? null,
-    community_phone: community?.phone ?? null,
-  };
 }
 
 function basePath(documentType: DocumentType) {
@@ -581,5 +365,5 @@ function translateFiscalRpcError(error: { code?: string; message?: string } | nu
     return "Falta aplicar la migracion fiscal de Supabase. Ejecuta supabase/migrations/20260603093000_verifactu_architecture_alignment.sql en la base de datos y recarga la cache de esquema antes de emitir o anular facturas.";
   }
 
-  return message;
+  return `No se pudo ${action} la factura. Revisa los datos fiscales y su estado.`;
 }

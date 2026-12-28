@@ -55,13 +55,24 @@ export function documentLabel(documentType: DocumentType) {
   return documentType === "budget" ? "Presupuesto" : "Factura";
 }
 
-export function toDecimal(value: FormDataEntryValue | null, fallback = 0) {
-  const normalized = String(value ?? "")
-    .replace(",", ".")
-    .trim();
-  const parsed = Number(normalized);
+// Match PostgreSQL numeric(…,2) input. Reject silent coercions such as "" or 1e3.
+export function parseDecimal(value: unknown, maximum = 1_000_000_000): number | null {
+  if (typeof value !== "string" && typeof value !== "number") return null;
+  const text = String(value).trim().replace(",", ".");
+  if (!/^(?:\d+(?:\.\d{1,2})?|\.\d{1,2})$/.test(text)) return null;
+  const parsed = Number(text);
+  return parsed <= maximum ? parsed : null;
+}
 
-  return Number.isFinite(parsed) ? parsed : fallback;
+export function validPeriod(month: number, year: number) {
+  return Number.isInteger(month) && month >= 1 && month <= 12
+    && Number.isInteger(year) && year >= 2000 && year <= 2200;
+}
+
+export function validDate(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(value + "T00:00:00Z");
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
 export function nullableText(value: FormDataEntryValue | null) {
@@ -73,14 +84,14 @@ export function requiredText(value: FormDataEntryValue | null) {
   return String(value ?? "").trim();
 }
 
+// Inputs are limited to €1 billion and 100%, so the product stays a safe integer.
 export function calculateTotals(amount: number, vatRate: number) {
-  const vatAmount = roundMoney((amount * vatRate) / 100);
-  return {
-    vatAmount,
-    total: roundMoney(amount + vatAmount),
-  };
+  const cents = Math.round(amount * 100);
+  const basisPoints = Math.round(vatRate * 100);
+  const taxCents = Math.round(cents * basisPoints / 10_000);
+  return { vatAmount: taxCents / 100, total: (cents + taxCents) / 100 };
 }
 
-function roundMoney(value: number) {
-  return Math.round((value + Number.EPSILON) * 100) / 100;
+export function sumMoney(values: number[]) {
+  return values.reduce((sum, value) => sum + Math.round(value * 100), 0) / 100;
 }

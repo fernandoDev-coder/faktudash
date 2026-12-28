@@ -1,5 +1,49 @@
 # Security Cleanup
 
+## Revalidación AUDIT / MODERNIZE — 2026-12-13
+
+El árbol de `origin/master` en `4132b509c8a799e04f516ed95b8e6980570269db`
+todavía contiene el cargador ofuscado de PostCSS. Su configuración ocupa
+6.948 bytes y tiene SHA-256
+`21871340dfb7994feee236b64300fc3c2fca08b8ed241be3bc33d22ac98c07f5`.
+La rama `fix/mobile-resilience` lo elimina en `a5a491f`; la configuración
+revisada ocupa 94 bytes (LF) y tiene SHA-256
+`dfac7ac2d86d326a0e5adb024e7943c181393ed17a5fcb8f0315b24c7da6ddde`.
+La comparación se hace como texto, sin importar ni ejecutar el archivo sospechoso.
+
+Vercel identifica `dpl_GrUGDRXChDufW8f2Ps4m3vAKYgDZ` como despliegue de
+producción READY de ese mismo `master`. Estos metadatos relacionan el despliegue
+con el árbol afectado; no determinan por sí solos qué carga remota se ejecutó
+ni qué secretos pudieron salir. Se conserva un bundle Git verificado y un
+inventario con hashes fuera del repositorio.
+
+La instalación de dependencias usa `--ignore-scripts`. Next y eslint-config-next
+se coordinan en 16.4.6; cross-spawn queda en 7.1.2 y typescript-eslint en 8.75.0,
+con minimatch 11.0.13 en su cadena. Los consumidores antiguos conservan minimatch
+3.1.5: no se fuerza una API incompatible. `npm audit` devuelve cero avisos para
+este lockfile. Eso no resuelve el incidente de credenciales.
+
+Se añade una comprobación previa a desarrollo y build; Vercel comprueba PostCSS
+antes de instalar, reinstala con `npm ci --ignore-scripts` y usa `build:clean`,
+que verifica el directorio absoluto y descarta `.next` antes de cargar Next.js.
+El escaneo de secretos de CI es independiente del build. Un build limpio no
+revoca credenciales antiguas y no acredita ausencia de exfiltración.
+
+El inventario de variables de Vercel, solicitado sin descifrado, sigue devolviendo
+403. No hay un CLI autenticado disponible como alternativa. La rotación,
+revocación, revisión de accesos y comprobación de sesiones del incidente siguen
+sin evidencia verificable. No se declaran realizadas.
+
+Se ha localizado un `.env.local` ignorado. Las pruebas de interfaz privadas se
+realizan en una copia separada, con configuración exclusivamente sintética y un
+servicio de lectura en loopback. Las pruebas RLS ahora requieren también
+`SECURITY_TEST_ISOLATED=true` y `SECURITY_TEST_EXPECTED_HOST`; esos parámetros son
+una declaración del operador, no una prueba automática de aislamiento. No se
+han ejecutado escrituras de integración sobre el Supabase existente.
+
+Resultados, incidencias de herramientas, revalidaciones y controles pendientes:
+[`docs/audit-modernize-2026-12-13.md`](docs/audit-modernize-2026-12-13.md).
+
 ## Incidente de PostCSS — 2026-10-29
 
 La actualización forzada de `master` de `368f462500d1e5283c58d595fe48117f04d1a839`

@@ -28,6 +28,7 @@ type CommunityFormLabels = {
 };
 
 type CommunityFormProps = {
+  ownerId: string;
   action: (formData: FormData) => Promise<void>;
   community?: Community;
   labels?: Readonly<CommunityFormLabels>;
@@ -56,11 +57,11 @@ const defaultLabels: CommunityFormLabels = {
   postalApply: "Usar",
 };
 
-export function CommunityForm({ action, community, labels = defaultLabels, autosaveLabels }: CommunityFormProps) {
+export function CommunityForm({ ownerId, action, community, labels = defaultLabels, autosaveLabels }: CommunityFormProps) {
   return (
     <AutosaveForm
       action={action}
-      storageKey={`faktudash-client-${community?.id ?? "new"}`}
+      storageKey={`faktudash-${ownerId}-client-${community?.id ?? "new"}`}
       savedLabel={autosaveLabels?.saved}
       restoredLabel={autosaveLabels?.restored}
       className="space-y-6"
@@ -137,7 +138,7 @@ function Field({
       <input
         name={name}
         defaultValue={defaultValue ?? ""}
-        className="mt-1 min-h-11 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-200"
+        className="mt-1 min-h-11 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm focus:border-slate-900"
         {...props}
       />
     </label>
@@ -160,7 +161,7 @@ function Textarea({
         name={name}
         defaultValue={defaultValue ?? ""}
         rows={4}
-        className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-200"
+        className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm focus:border-slate-900"
       />
     </label>
   );

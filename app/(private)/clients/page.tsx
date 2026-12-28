@@ -45,9 +45,9 @@ export default async function ClientsPage({
       {clients?.length ? (
         <div className="grid gap-3 sm:hidden">
           {clients.map((client) => (
-            <article key={client.id} className="rounded-lg border border-zinc-200 bg-white p-4 shadow-sm">
+            <article key={client.id} className="min-w-0 rounded-lg border border-zinc-200 bg-white p-4 shadow-sm">
               <div className="min-w-0">
-                <h2 className="break-words text-base font-semibold text-zinc-950">{client.name}</h2>
+                <h2 className="[overflow-wrap:anywhere] text-base font-semibold text-zinc-950">{client.name}</h2>
                 <dl className="mt-3 grid gap-2 text-sm">
                   <InfoRow label={t.pages.clients.taxId} value={client.tax_id ?? "-"} />
                   <InfoRow label={t.pages.clients.city} value={client.city ?? "-"} />
@@ -75,15 +75,15 @@ export default async function ClientsPage({
         </div>
       )}
 
-      <div className="hidden overflow-hidden rounded-md border border-zinc-200 bg-white sm:block">
+      <div tabIndex={0} role="region" aria-label={t.pages.clients.title} className="table-scroll hidden rounded-md border border-zinc-200 bg-white sm:block">
         <table className="min-w-full divide-y divide-zinc-200">
           <thead className="bg-zinc-50 text-left text-xs font-semibold uppercase tracking-wide text-zinc-500">
             <tr>
-              <th className="px-4 py-3">{t.pages.clients.name}</th>
-              <th className="px-4 py-3">{t.pages.clients.taxId}</th>
-              <th className="px-4 py-3">{t.pages.clients.city}</th>
-              <th className="px-4 py-3">{t.pages.clients.contact}</th>
-              <th className="px-4 py-3 text-right">{t.common.actions}</th>
+              <th scope="col" className="px-4 py-3">{t.pages.clients.name}</th>
+              <th scope="col" className="px-4 py-3">{t.pages.clients.taxId}</th>
+              <th scope="col" className="px-4 py-3">{t.pages.clients.city}</th>
+              <th scope="col" className="px-4 py-3">{t.pages.clients.contact}</th>
+              <th scope="col" className="px-4 py-3 text-right">{t.common.actions}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-zinc-100">
@@ -127,7 +127,7 @@ function InfoRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="grid gap-1">
       <dt className="text-xs font-medium uppercase tracking-wide text-zinc-500">{label}</dt>
-      <dd className="break-words text-zinc-800">{value}</dd>
+      <dd className="[overflow-wrap:anywhere] text-zinc-800">{value}</dd>
     </div>
   );
 }

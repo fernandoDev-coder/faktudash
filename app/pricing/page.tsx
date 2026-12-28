@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { BrandLogo } from "@/components/brand-logo";
 import { buttonClass } from "@/components/button-styles";
@@ -6,6 +7,12 @@ import { LegalFooter } from "@/components/legal-footer";
 import { PricingCard } from "@/components/pricing-card";
 import { betaAccessHref } from "@/lib/beta-config";
 import { getDictionary, getLocale } from "@/lib/i18n";
+
+export const metadata: Metadata = {
+  title: "Planes y precios",
+  description: "Compara los planes de FaktuDash para gestionar clientes, facturas y presupuestos.",
+  alternates: { canonical: "/pricing" },
+};
 
 export default async function PricingPage() {
   const locale = await getLocale();
@@ -74,7 +81,7 @@ export default async function PricingPage() {
   ];
 
   return (
-    <main className="min-h-screen bg-zinc-50 text-zinc-950">
+    <main id="main-content" tabIndex={-1} className="min-h-screen bg-zinc-50 text-zinc-950">
       <section className="mx-auto w-full max-w-6xl px-4 py-5 sm:px-6 sm:py-8 lg:px-8">
         <header className="flex flex-wrap items-center justify-between gap-3">
           <BrandLogo href="/" />
@@ -121,7 +128,7 @@ export default async function PricingPage() {
           <div className="border-b border-zinc-200 px-5 py-4">
             <h2 className="font-semibold">{t.pricing.comparison}</h2>
           </div>
-          <div className="hidden overflow-x-auto sm:block">
+          <div tabIndex={0} role="region" aria-label={t.pricing.comparison} className="table-scroll hidden sm:block">
             <div className="min-w-[680px] divide-y divide-zinc-100">
               <div className="grid grid-cols-4 gap-3 bg-zinc-50 px-5 py-3 text-sm font-semibold text-zinc-900">
                 <p>{t.pricing.featureColumn}</p>

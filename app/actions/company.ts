@@ -1,5 +1,7 @@
 "use server";
 
+import { enforceActionLimit } from "@/lib/rate-limit";
+
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -27,6 +29,7 @@ const allowedLogoTypes = {
 
 export async function saveCompanySettingsAction(formData: FormData) {
   const user = await requireUser();
+  await enforceActionLimit("mutation", user.id, "/dashboard");
   const supabase = await createClient();
   const taxId = cleanTaxId(nullableText(formData.get("tax_id")));
   const postalCode = cleanPostalCode(nullableText(formData.get("postal_code")));
@@ -130,13 +133,8 @@ async function uploadCompanyLogo(
 
   const storage = supabase.storage.from(LOGO_BUCKET);
   const objectPath = `${ownerId}/${randomUUID()}.${extension}`;
-  const { data: existingFiles } = await storage.list(ownerId, { limit: 100 });
-  const oldPaths = (existingFiles ?? []).map((file) => `${ownerId}/${file.name}`);
-
-  if (oldPaths.length) {
-    await storage.remove(oldPaths);
-  }
-
+  // Keep the previous logo recoverable if upload or the settings write fails.
+  // Account deletion already removes files scoped to this owner.
   const { error } = await storage.upload(objectPath, Buffer.from(await value.arrayBuffer()), {
     cacheControl: "60",
     contentType: value.type,

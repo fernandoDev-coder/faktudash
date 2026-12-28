@@ -2,6 +2,17 @@
 
 Este documento recoge los cambios relevantes realizados en FaktuDash.
 
+## 0.2.0 — 28 de diciembre de 2026
+
+- Se integran las diez propuestas de cambios revisadas para la beta privada.
+- La compilación comprueba PostCSS antes de instalar dependencias y verifica los tipos, las pruebas y la auditoría en CI.
+- Las sesiones incluyen segundo factor y comprobaciones de revocación. Las vistas previas limitan el acceso a proyectos de prueba.
+- Las facturas y presupuestos se guardan con sus líneas en una sola transacción. Los importes se redondean por línea y se comprueban al emitir.
+- El cierre mensual admite reintentos y se puede simular con datos ficticios en la demo.
+- Se coordinan React y React DOM 19.2.7, Tailwind y su plugin 4.3.5, Next.js y su configuración ESLint 16.4.6.
+
+La activación requiere validar las migraciones de Supabase y la configuración de los servicios en un entorno aislado. Esta versión mantiene el estado de beta privada.
+
 ## Sin publicar — 30 de septiembre de 2026
 
 ### Añadido

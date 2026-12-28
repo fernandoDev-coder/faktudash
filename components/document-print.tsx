@@ -61,7 +61,7 @@ export function DocumentPrint({
         <PrintButton label={labels.print} />
       </div>
 
-      <article className="print-page mx-auto min-h-[297mm] max-w-[210mm] bg-white p-10 text-zinc-950 shadow-sm ring-1 ring-zinc-200 print:p-0 print:shadow-none print:ring-0">
+      <article className="print-page mx-auto min-h-[297mm] max-w-[210mm] bg-white p-10 text-zinc-950 ring-1 ring-zinc-200 print:p-0 print:shadow-none print:ring-0">
         <header className="flex items-start justify-between gap-10 border-b border-zinc-300 pb-8">
           <div className="min-w-0 flex-1">
             <InvoiceLogo src={showCompanyLogo ? company?.logo_url : null} reserveSpace />
@@ -106,7 +106,7 @@ export function DocumentPrint({
           </div>
         </section>
 
-        <section className="mt-10">
+        <section className="document-lines mt-10" tabIndex={0} aria-label={labels.concept}>
           <table className="w-full table-fixed border-collapse text-sm">
             <colgroup>
               <col className="w-[46%]" />
@@ -116,10 +116,10 @@ export function DocumentPrint({
             </colgroup>
             <thead>
               <tr className="border-b border-zinc-300 text-left">
-                <th className="py-3 pr-6 font-semibold">{labels.concept}</th>
-                <th className="py-3 text-right font-semibold">{labels.base}</th>
-                <th className="py-3 text-right font-semibold">{labels.vat}</th>
-                <th className="py-3 text-right font-semibold">{labels.total}</th>
+                <th scope="col" className="py-3 pr-6 font-semibold">{labels.concept}</th>
+                <th scope="col" className="py-3 text-right font-semibold">{labels.base}</th>
+                <th scope="col" className="py-3 text-right font-semibold">{labels.vat}</th>
+                <th scope="col" className="py-3 text-right font-semibold">{labels.total}</th>
               </tr>
             </thead>
             <tbody>

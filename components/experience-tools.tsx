@@ -1,5 +1,6 @@
 "use client";
 
+import { getPublicShareUrl } from "@/lib/site-url";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -38,7 +39,9 @@ export function ExperienceTools({ labels }: { labels: ExperienceLabels }) {
   const [query, setQuery] = useState("");
   const [notice, setNotice] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
-  const scrollFrameRef = useRef<number | null>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const toolsButtonRef = useRef<HTMLButtonElement>(null);
+  const toolsMenuRef = useRef<HTMLDivElement>(null);
 
   const commands = useMemo(
     () => [
@@ -58,7 +61,8 @@ export function ExperienceTools({ labels }: { labels: ExperienceLabels }) {
   );
 
   useEffect(() => {
-    const saved = window.localStorage.getItem(THEME_KEY);
+    let saved: string | null = null;
+    try { saved = window.localStorage.getItem(THEME_KEY); } catch { /* Storage may be blocked by browser privacy settings. */ }
     const nextTheme: Theme = saved === "dark" || saved === "light"
       ? saved
       : window.matchMedia("(prefers-color-scheme: dark)").matches
@@ -71,24 +75,29 @@ export function ExperienceTools({ labels }: { labels: ExperienceLabels }) {
     return () => window.cancelAnimationFrame(frame);
   }, []);
 
-  useEffect(() => () => {
-    if (scrollFrameRef.current) window.cancelAnimationFrame(scrollFrameRef.current);
-  }, []);
+  useEffect(() => {
+    if (toolsOpen) toolsMenuRef.current?.querySelector<HTMLButtonElement>("button")?.focus();
+  }, [toolsOpen]);
 
   const toggleTheme = useCallback(() => {
     setTheme((current) => {
       const nextTheme = current === "dark" ? "light" : "dark";
       document.documentElement.dataset.theme = nextTheme;
       document.documentElement.style.colorScheme = nextTheme;
-      window.localStorage.setItem(THEME_KEY, nextTheme);
+      try { window.localStorage.setItem(THEME_KEY, nextTheme); } catch { /* Theme still applies for this session. */ }
       return nextTheme;
     });
   }, []);
 
   useEffect(() => {
-    if (!paletteOpen) return;
-    const frame = window.requestAnimationFrame(() => searchRef.current?.focus());
-    return () => window.cancelAnimationFrame(frame);
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (paletteOpen && !dialog.open) {
+      dialog.showModal();
+      searchRef.current?.focus();
+    } else if (!paletteOpen && dialog.open) {
+      dialog.close();
+    }
   }, [paletteOpen]);
 
   useEffect(() => {
@@ -104,7 +113,8 @@ export function ExperienceTools({ labels }: { labels: ExperienceLabels }) {
       }
 
       if (event.key === "Escape") {
-        setPaletteOpen(false);
+        // The native dialog owns Escape and restores the invoker's focus.
+        if (toolsOpen) toolsButtonRef.current?.focus();
         setToolsOpen(false);
         return;
       }
@@ -118,7 +128,7 @@ export function ExperienceTools({ labels }: { labels: ExperienceLabels }) {
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [router, toggleTheme]);
+  }, [router, toggleTheme, toolsOpen]);
 
   useEffect(() => {
     const onClick = (event: MouseEvent) => {
@@ -134,7 +144,8 @@ export function ExperienceTools({ labels }: { labels: ExperienceLabels }) {
 
   async function sharePage() {
     setToolsOpen(false);
-    const shareData = { title: document.title, url: window.location.href };
+    toolsButtonRef.current?.focus();
+    const shareData = { title: "FaktuDash", url: getPublicShareUrl(window.location.pathname) };
     try {
       if (navigator.share) {
         await navigator.share(shareData);
@@ -144,7 +155,10 @@ export function ExperienceTools({ labels }: { labels: ExperienceLabels }) {
         setNotice(labels.copied);
       }
     } catch (error) {
-      if ((error as DOMException).name !== "AbortError") setNotice(labels.copied);
+      const es = document.documentElement.lang === "es";
+      setNotice((error as DOMException).name === "AbortError"
+        ? (es ? "Se ha cancelado la acción." : "Sharing cancelled.")
+        : (es ? "No se pudo compartir el enlace." : "Could not share the link."));
     }
     window.setTimeout(() => setNotice(""), 2200);
   }
@@ -157,31 +171,7 @@ export function ExperienceTools({ labels }: { labels: ExperienceLabels }) {
 
   function scrollToTop() {
     setToolsOpen(false);
-    const start = window.scrollY;
-    if (start <= 0) return;
-
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      window.scrollTo(0, 0);
-      return;
-    }
-
-    if (scrollFrameRef.current) window.cancelAnimationFrame(scrollFrameRef.current);
-    const startedAt = window.performance.now();
-    const duration = Math.min(900, Math.max(520, start * 0.32));
-
-    const animate = (now: number) => {
-      const progress = Math.min(1, (now - startedAt) / duration);
-      const eased = 1 - Math.pow(1 - progress, 4);
-      window.scrollTo(0, Math.round(start * (1 - eased)));
-
-      if (progress < 1) {
-        scrollFrameRef.current = window.requestAnimationFrame(animate);
-      } else {
-        scrollFrameRef.current = null;
-      }
-    };
-
-    scrollFrameRef.current = window.requestAnimationFrame(animate);
+    window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
   }
 
   return (
@@ -192,18 +182,18 @@ export function ExperienceTools({ labels }: { labels: ExperienceLabels }) {
           className="tool-dismiss-layer print:hidden"
           aria-label={labels.close}
           tabIndex={-1}
-          onClick={() => setToolsOpen(false)}
+          onClick={() => { setToolsOpen(false); toolsButtonRef.current?.focus(); }}
         />
       ) : null}
 
       <div className="experience-tools print:hidden">
         {toolsOpen ? (
-          <div className="tool-menu" role="menu" aria-label={labels.tools}>
+          <div ref={toolsMenuRef} className="tool-menu" role="group" aria-label={labels.tools}>
             <button
               type="button"
-              role="menuitem"
               onClick={() => {
                 setToolsOpen(false);
+                toolsButtonRef.current?.focus();
                 setPaletteOpen(true);
               }}
             >
@@ -213,17 +203,17 @@ export function ExperienceTools({ labels }: { labels: ExperienceLabels }) {
             </button>
             <button
               type="button"
-              role="menuitem"
               onClick={() => {
                 toggleTheme();
                 setToolsOpen(false);
+                toolsButtonRef.current?.focus();
               }}
             >
               <Icon name={theme === "dark" ? "sun" : "moon"} />
               <span>{theme === "dark" ? labels.lightMode : labels.darkMode}</span>
               <kbd>Alt T</kbd>
             </button>
-            <button type="button" role="menuitem" onClick={sharePage}>
+            <button type="button" onClick={sharePage}>
               <Icon name="share" />
               <span>{labels.share}</span>
             </button>
@@ -243,6 +233,7 @@ export function ExperienceTools({ labels }: { labels: ExperienceLabels }) {
           <button
             type="button"
             className="tool-fab"
+            ref={toolsButtonRef}
             aria-label={toolsOpen ? labels.close : labels.tools}
             aria-expanded={toolsOpen}
             onClick={() => setToolsOpen((current) => !current)}
@@ -252,30 +243,43 @@ export function ExperienceTools({ labels }: { labels: ExperienceLabels }) {
         </div>
       </div>
 
-      {paletteOpen ? (
-        <div className="command-backdrop print:hidden" role="presentation" onMouseDown={() => setPaletteOpen(false)}>
-          <section
-            className="command-palette"
-            role="dialog"
-            aria-modal="true"
+          <dialog
+            ref={dialogRef}
+            className="command-palette print:hidden"
+            closedby="any"
             aria-label={labels.commandPalette}
-            onMouseDown={(event) => event.stopPropagation()}
+            onClose={() => { setPaletteOpen(false); setQuery(""); }}
+            onClick={(event) => {
+              // WebKit fallback for closedby; clicks on dialog padding stay inside.
+              if ("closedBy" in HTMLDialogElement.prototype) return;
+              const rect = event.currentTarget.getBoundingClientRect();
+              if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) {
+                event.currentTarget.close();
+              }
+            }}
           >
             <div className="command-search">
               <Icon name="search" />
               <input
                 ref={searchRef}
+                onKeyDown={(event) => {
+                  if (event.key === "ArrowDown") {
+                    event.preventDefault();
+                    dialogRef.current?.querySelector<HTMLButtonElement>(".command-item")?.focus();
+                  }
+                }}
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder={labels.commandPlaceholder}
                 aria-label={labels.commandPlaceholder}
+                name="command-search"
               />
-              <kbd>Esc</kbd>
+              <button type="button" className="min-h-11 px-2" aria-label={labels.close} onClick={() => setPaletteOpen(false)}>×</button>
             </div>
             <div className="command-results">
               <p className="command-group-label">{labels.navigation}</p>
               {filteredCommands.length ? (
-                filteredCommands.map((command, index) => (
+                filteredCommands.map((command) => (
                   <button
                     key={command.href}
                     type="button"
@@ -291,7 +295,6 @@ export function ExperienceTools({ labels }: { labels: ExperienceLabels }) {
                         (event.currentTarget.previousElementSibling as HTMLButtonElement | null)?.focus();
                       }
                     }}
-                    autoFocus={index === 0 && Boolean(query)}
                   >
                     <span>{command.label}</span>
                     {command.shortcut ? <kbd>{command.shortcut}</kbd> : null}
@@ -302,11 +305,9 @@ export function ExperienceTools({ labels }: { labels: ExperienceLabels }) {
               )}
             </div>
             <p className="command-hint">{labels.shortcuts}: Ctrl/⌘ K · Alt T · Alt H · Alt D · Alt I</p>
-          </section>
-        </div>
-      ) : null}
+          </dialog>
 
-      <p className="sr-only" aria-live="polite">{notice}</p>
+      <p className={notice ? "tool-notice" : "sr-only"} aria-live="polite">{notice}</p>
     </>
   );
 }

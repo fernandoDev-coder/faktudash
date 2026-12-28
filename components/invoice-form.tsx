@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { AutosaveForm } from "@/components/autosave-form";
 import { buttonClass } from "@/components/button-styles";
 import { FormButton } from "@/components/form-button";
-import { money, monthNames as defaultMonthNames } from "@/lib/format";
+import { calculateTotals, parseDecimal, sumMoney, money, monthNames as defaultMonthNames } from "@/lib/format";
 import { invoiceStatuses, type Community, type DocumentType, type Invoice, type InvoiceItem, type InvoiceStatus } from "@/lib/types";
 
 type DocumentFormLabels = {
@@ -32,6 +32,7 @@ type DocumentFormLabels = {
 };
 
 type InvoiceFormProps = {
+  ownerId: string;
   action: (formData: FormData) => Promise<void>;
   communities: Community[];
   documentType: DocumentType;
@@ -82,6 +83,7 @@ const defaultStatusLabels: Record<InvoiceStatus, string> = {
 };
 
 export function InvoiceForm({
+  ownerId,
   action,
   communities,
   documentType,
@@ -116,19 +118,15 @@ export function InvoiceForm({
   });
 
   const totals = useMemo(() => {
-    return lineItems.reduce(
-      (acc, item) => {
-        const amount = parseNumber(item.amount);
-        const vatRate = parseNumber(item.vat_rate);
-        const vatAmount = Math.round(((amount * vatRate) / 100 + Number.EPSILON) * 100) / 100;
-
-        acc.amount += amount;
-        acc.vatAmount += vatAmount;
-        acc.total += amount + vatAmount;
-        return acc;
-      },
-      { amount: 0, vatAmount: 0, total: 0 },
-    );
+    const rows = lineItems.map((item) => {
+      const amount = parseDecimal(item.amount) ?? 0;
+      return { amount, ...calculateTotals(amount, parseDecimal(item.vat_rate, 100) ?? 0) };
+    });
+    return {
+      amount: sumMoney(rows.map((row) => row.amount)),
+      vatAmount: sumMoney(rows.map((row) => row.vatAmount)),
+      total: sumMoney(rows.map((row) => row.total)),
+    };
   }, [lineItems]);
 
   const summarySubject = useMemo(
@@ -141,7 +139,7 @@ export function InvoiceForm({
   );
 
   const summaryVatRate = useMemo(() => {
-    const uniqueRates = Array.from(new Set(lineItems.map((item) => String(parseNumber(item.vat_rate)))));
+    const uniqueRates = Array.from(new Set(lineItems.map((item) => String(parseDecimal(item.vat_rate, 100) ?? 0))));
     return uniqueRates.length === 1 ? uniqueRates[0] ?? "0" : "0";
   }, [lineItems]);
 
@@ -176,7 +174,17 @@ export function InvoiceForm({
   return (
     <AutosaveForm
       action={action}
-      storageKey={`faktudash-${documentType}-${invoice?.id ?? "new"}`}
+      storageKey={`faktudash-${ownerId}-${documentType}-${invoice?.id ?? "new"}`}
+      onRestore={(entries) => {
+        const client = entries.find(([name]) => name === "community_id")?.[1];
+        if (client && communities.some((community) => community.id === client)) setCommunityId(client);
+        const descriptions = entries.filter(([name]) => name === "draft_item_description");
+        if (descriptions.length) setLineItems(descriptions.map(([, description, position]) => ({
+          description,
+          amount: entries.find(([name, , index]) => name === "draft_item_amount" && index === position)?.[1] ?? "0",
+          vat_rate: entries.find(([name, , index]) => name === "draft_item_vat" && index === position)?.[1] ?? "21",
+        })));
+      }}
       savedLabel={autosaveLabels?.saved}
       restoredLabel={autosaveLabels?.restored}
       className="space-y-6"
@@ -193,10 +201,11 @@ export function InvoiceForm({
           <span className="text-sm font-medium text-zinc-800">{labels.client}</span>
           <select
             name="community_id"
+            data-draft-controlled
             required
             value={communityId}
             onChange={(event) => handleCommunityChange(event.target.value)}
-            className="mt-1 min-h-11 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-200"
+            className="mt-1 min-h-11 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm focus:border-slate-900"
           >
             {communities.map((community) => (
               <option key={community.id} value={community.id}>
@@ -225,7 +234,7 @@ export function InvoiceForm({
             name="month"
             required
             defaultValue={invoice?.month ?? new Date().getMonth() + 1}
-            className="mt-1 min-h-11 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-200"
+            className="mt-1 min-h-11 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm focus:border-slate-900"
           >
             {months.map((name, index) => (
               <option key={name} value={index + 1}>
@@ -249,7 +258,7 @@ export function InvoiceForm({
             <select
               name="status"
               defaultValue={invoice?.status ?? "draft"}
-              className="mt-1 min-h-11 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-200"
+              className="mt-1 min-h-11 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm focus:border-slate-900"
             >
               {availableStatuses.map((status) => (
                 <option key={status.value} value={status.value}>
@@ -279,37 +288,42 @@ export function InvoiceForm({
                 <span className="text-sm font-medium text-zinc-800">{labels.concept}</span>
                 <textarea
                   name="draft_item_description"
+                  data-draft-controlled
                   required
                   rows={3}
                   value={item.description}
                   onChange={(event) => updateItem(index, { description: event.target.value })}
-                  className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-200"
+                  className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm focus:border-slate-900"
                 />
               </label>
               <label className="block">
                 <span className="text-sm font-medium text-zinc-800">{labels.base}</span>
                 <input
                   name="draft_item_amount"
+                  data-draft-controlled
                   type="text"
                   inputMode="decimal"
+                  pattern="([0-9]+([.,][0-9]{1,2})?|[.,][0-9]{1,2})"
                   required
                   value={item.amount}
                   onChange={(event) => updateItem(index, { amount: event.target.value })}
                   placeholder="0,00"
-                  className="mt-1 min-h-11 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-200"
+                  className="mt-1 min-h-11 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm focus:border-slate-900"
                 />
               </label>
               <label className="block">
                 <span className="text-sm font-medium text-zinc-800">{labels.vatPercent}</span>
                 <input
                   name="draft_item_vat"
+                  data-draft-controlled
                   type="text"
                   inputMode="decimal"
+                  pattern="([0-9]+([.,][0-9]{1,2})?|[.,][0-9]{1,2})"
                   required
                   value={item.vat_rate}
                   onChange={(event) => updateItem(index, { vat_rate: event.target.value })}
                   placeholder="21"
-                  className="mt-1 min-h-11 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-200"
+                  className="mt-1 min-h-11 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm focus:border-slate-900"
                 />
               </label>
               <div className="flex items-end">
@@ -339,7 +353,7 @@ export function InvoiceForm({
           name="notes"
           defaultValue={invoice?.notes ?? ""}
           rows={4}
-          className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-200"
+          className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm focus:border-slate-900"
         />
       </label>
 
@@ -373,14 +387,9 @@ function Field({
       <input
         name={name}
         defaultValue={defaultValue ?? ""}
-        className="mt-1 min-h-11 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-200"
+        className="mt-1 min-h-11 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm focus:border-slate-900"
         {...props}
       />
     </label>
   );
-}
-
-function parseNumber(value: string) {
-  const parsed = Number(value.replace(",", "."));
-  return Number.isFinite(parsed) ? parsed : 0;
 }

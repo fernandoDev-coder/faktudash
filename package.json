@@ -1,15 +1,22 @@
 {
   "name": "sistema_facturacion",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "engines": {
     "node": "24.x"
   },
   "scripts": {
+    "check:postcss": "node --test tests/postcss-config.test.mjs",
+    "predev": "npm run check:postcss",
     "dev": "next dev",
+    "prebuild": "npm run check:postcss",
     "build": "next build",
+    "prebuild:clean": "npm run check:postcss",
+    "build:clean": "node scripts/clean-build.mjs",
     "start": "next start",
     "lint": "eslint",
+    "check:launch": "node scripts/check-launch.mjs",
+    "typecheck": "next typegen && tsc --noEmit",
     "test": "node --test tests/*.test.mjs",
     "sync:special-access": "node scripts/sync-special-access.mjs",
     "seed:free-user": "node scripts/seed-free-user.mjs free",
@@ -20,19 +27,20 @@
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.117.2",
-    "next": "16.4.3",
-    "react": "19.2.4",
-    "react-dom": "19.2.4",
+    "next": "16.4.6",
+    "react": "19.2.7",
+    "react-dom": "19.2.7",
     "stripe": "^22.1.1"
   },
   "devDependencies": {
-    "@tailwindcss/postcss": "^4",
+    "@electric-sql/pglite": "0.5.16",
+    "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^20",
-    "@types/react": "^19",
+    "@types/react": "^19.2.17",
     "@types/react-dom": "^19",
-    "eslint": "^9",
-    "eslint-config-next": "16.4.3",
-    "tailwindcss": "^4",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "16.4.6",
+    "tailwindcss": "^4.3.5",
     "typescript": "^5"
   },
   "overrides": {

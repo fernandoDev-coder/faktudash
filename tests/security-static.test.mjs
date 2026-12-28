@@ -45,7 +45,12 @@ test("server actions verify owned-row mutations before continuing", () => {
   const mutationChecks = [...clientActions.matchAll(/\.select\("id"\)\s*\.maybeSingle\(\)/g)].length
     + [...invoiceActions.matchAll(/\.select\("id"\)\s*\.maybeSingle\(\)/g)].length;
 
-  assert.ok(mutationChecks >= 4);
+  assert.ok(mutationChecks >= 3);
+  assert.match(invoiceActions, /rpc\("save_documents", \{ p_rows: \[payload\], p_id: id \}\)/);
+  assert.match(invoiceActions, /data\?\.\[0\] !== id/);
+  const documents = readProjectFile("supabase/migrations/20261228120000_atomic_documents.sql");
+  assert.match(documents, /where id=p_id and owner_id=actor and document_type=doc.document_type/);
+  assert.match(documents, /security invoker/);
   assert.match(invoiceActions, /safeDocumentRedirectPath/);
   assert.match(invoiceActions, /Documento no encontrado/);
   assert.match(invoiceActions, /existingInvoice\.document_type === "invoice" && existingInvoice\.status !== "draft"/);
@@ -63,7 +68,7 @@ test("RLS policies tie invoice relationships to the authenticated owner", () => 
 test("dependency policy pins coordinated patched Next packages and overrides vulnerable PostCSS", () => {
   const packageJson = JSON.parse(readProjectFile("package.json"));
 
-  assert.equal(packageJson.dependencies.next, "16.4.3");
+  assert.equal(packageJson.dependencies.next, "16.4.6");
   assert.equal(packageJson.devDependencies["eslint-config-next"], packageJson.dependencies.next);
   assert.equal(packageJson.overrides.postcss, "8.5.28");
   assert.equal(packageJson.overrides["@next/eslint-plugin-next"]["fast-glob"], "npm:tinyglobby@0.2.17");
@@ -86,7 +91,7 @@ test("privileged access is not granted from hardcoded emails", () => {
 
   assert.doesNotMatch(profiles, /@[A-Z0-9.-]+\.[A-Z]{2,}/i);
   assert.doesNotMatch(profiles, /getSpecialAccessUpdate|system.+Admin.+Email|complimentary.+Premium.+Email/);
-  assert.match(profiles, /return \[\]/);
+  assert.doesNotMatch(profiles, /getConfiguredSuperAdminEmails/);
   assert.match(syncScript, /normalizeRequiredEmail\(env, "SUPER_ADMIN_EMAIL"\)/);
   assert.match(syncScript, /normalizeRequiredEmail\(env, "LIFETIME_PREMIUM_EMAIL"\)/);
   assert.match(syncScript, /redactEmail/);
@@ -181,14 +186,14 @@ test("company logo uploads are size-limited and stored in a user-scoped bucket",
   assert.match(companyAction, /"image\/jpeg": "jpg"/);
   assert.match(companyAction, /"image\/webp": "webp"/);
   assert.match(companyAction, /randomUUID\(\)/);
-  assert.match(companyAction, /storage\.list\(ownerId/);
+  assert.doesNotMatch(companyAction, /storage\.remove\(/);
   assert.match(companyAction, /storage\.upload\(objectPath, Buffer\.from\(await value\.arrayBuffer\(\)\)/);
   assert.match(companyAction, /upsert: false/);
   assert.match(settingsPage, /encType="multipart\/form-data"/);
   assert.match(settingsPage, /name="logo_file"/);
   assert.match(schema, /insert into storage\.buckets \(id, name, public, file_size_limit, allowed_mime_types\)/);
   assert.match(schema, /\(storage\.foldername\(name\)\)\[1\] = auth\.uid\(\)::text/);
-  assert.match(nextConfig, /bodySizeLimit: "3mb"/);
+  assert.match(nextConfig, /bodySizeLimit: "6mb"/);
 });
 
 test("profile access fields are protected and audited in SQL", () => {
@@ -239,13 +244,17 @@ test("repository does not contain published default passwords or privileged pers
   const combined = listTextProjectFiles()
     .map((file) => readFileSync(file, "utf8"))
     .join("\n");
-  const publishedSeedPassword = ["Test", "Gratis", "2026", "!"].join("");
   const privilegedEmailNames = new RegExp(`${["fernando", "laramillan"].join("")}|${["jandry", "38"].join("")}`, "i");
   const oldContactEmail = new RegExp(`${["faktudash", "gmail"].join("@").replace("@", "@")}\\.com`, "i");
 
-  assert.doesNotMatch(combined, new RegExp(publishedSeedPassword.replace("!", "\\!")));
-  assert.doesNotMatch(combined, privilegedEmailNames);
-  assert.doesNotMatch(combined, oldContactEmail);
+  // Check literal credentials without reconstructing the previously published seed.
+  const literal = /(?:\bpassword|SEED_\w+_PASSWORD)\s*[:=]\s*["'\x60][^"'\x60\n]{8,}["'\x60]/i;
+  for (const file of listTextProjectFiles()) {
+    if (/\/(?:tests\/|lib\/i18n\.ts$)/.test(file.pathname)) continue;
+    assert.ok(!literal.test(readFileSync(file, "utf8")), "Potential hard-coded password");
+  }
+  assert.ok(!privilegedEmailNames.test(combined), "Unexpected privileged email");
+  assert.ok(!oldContactEmail.test(combined), "Unexpected public address");
   assert.doesNotMatch(readProjectFile(".env.example"), /SEED_FREE_USER_PASSWORD=.+/);
   assert.match(readProjectFile(".env.example"), /SUPER_ADMIN_EMAIL=\r?\n/);
   assert.match(readProjectFile(".env.example"), /LIFETIME_PREMIUM_EMAIL=\r?\n/);
@@ -298,7 +307,7 @@ test("invoice CSV export is plan-gated and owner-scoped", () => {
   assert.match(exportRoute, /canExportInvoices\(profile\)/);
   assert.match(exportRoute, /\.eq\("owner_id", user\.id\)/);
   assert.match(exportRoute, /daysBetween\(from, to\) > maxExportRangeDays/);
-  assert.match(exportRoute, /\^\[=\+\\-@\\t\]/);
+  assert.match(exportRoute, /import \{ csvCell \} from "@\/lib\/csv"/);
   assert.match(exportRoute, /Content-Type": "text\/csv; charset=utf-8"/);
   assert.match(exportRoute, /Content-Disposition/);
   assert.match(invoicesPage, /action="\/api\/export\/invoices\.csv"/);
@@ -333,8 +342,9 @@ test("invoice lifecycle is aligned with internal fiscal traceability", () => {
   assert.match(invoiceActions, /20260603093000_verifactu_architecture_alignment\.sql/);
   assert.match(invoiceActions, /existingInvoice\.status !== "draft"/);
   assert.match(invoiceActions, /existingDocument\.status !== "draft"/);
-  assert.match(invoiceActions, /invoice_created/);
-  assert.match(invoiceActions, /invoice_updated/);
+  const documents = readProjectFile("supabase/migrations/20261228120000_atomic_documents.sql");
+  assert.match(documents, /insert into public\.audit_logs/);
+  assert.match(documents, /doc\.document_type \|\| case when p_id is null then '_created' else '_updated'/);
   assert.match(invoicesPage, /Emitir factura/);
   assert.match(invoicesPage, /Anular factura/);
   assert.match(invoicesPage, /Esta factura ya ha sido emitida y no puede modificarse directamente/);
@@ -488,7 +498,7 @@ test("CI runs security checks and Dependabot is configured", () => {
   assert.match(ci, /npm run lint/);
   assert.match(ci, /npm test/);
   assert.match(ci, /npm run build/);
-  assert.match(ci, /npm audit --audit-level=high/);
+  assert.match(ci, /npm audit --audit-level=moderate/);
   assert.match(ci, /gitleaks\/gitleaks-action/);
   assert.match(ci, /contents: read/);
   assert.match(dependabot, /package-ecosystem: "npm"/);

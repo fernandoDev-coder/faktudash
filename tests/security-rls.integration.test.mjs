@@ -12,8 +12,13 @@ const requiredEnv = [
 ];
 
 const hasIntegrationEnv = requiredEnv.every((key) => process.env[key]);
-const integrationTest = hasIntegrationEnv ? test : test.skip;
-const { createClient } = hasIntegrationEnv ? await import("@supabase/supabase-js") : { createClient: null };
+// These fixtures write and delete records. Credentials alone do not authorize a target.
+const isolatedTarget = process.env.SECURITY_TEST_ISOLATED === "true"
+  && process.env.SECURITY_TEST_EXPECTED_HOST
+  && hasIntegrationEnv
+  && new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname === process.env.SECURITY_TEST_EXPECTED_HOST;
+const integrationTest = isolatedTarget ? test : test.skip;
+const { createClient } = isolatedTarget ? await import("@supabase/supabase-js") : { createClient: null };
 
 integrationTest("RLS blocks cross-user reads, creates, updates, and deletes", async () => {
   const userA = createTestClient();
