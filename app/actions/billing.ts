@@ -9,7 +9,7 @@ import {
   isBetaMode,
   isStripeLiveEnabled,
 } from "@/lib/beta-config";
-import { getEffectivePlan } from "@/lib/plan-limits";
+import { getEffectivePlan, getPlanLimits } from "@/lib/plan-limits";
 import { getSiteUrl, getStripe, getStripePriceId } from "@/lib/stripe";
 import { createAdminClient, createClient, requireUser } from "@/lib/supabase/server";
 
@@ -48,6 +48,11 @@ export async function createCheckoutSessionAction(formData?: FormData) {
     }
 
     const stripe = getStripe();
+    const price = await stripe.prices.retrieve(getStripePriceId(selectedPlan));
+    if (!price.active || price.currency !== "eur" || price.unit_amount !== getPlanLimits(selectedPlan).monthlyCents ||
+        price.recurring?.interval !== "month" || price.recurring.interval_count !== 1 || price.type !== "recurring") {
+      billingRedirect("El precio configurado no coincide con el plan. No se ha iniciado el pago.");
+    }
     const admin = createAdminClient();
     let customerId = profile?.stripe_customer_id ?? null;
 
@@ -80,7 +85,7 @@ export async function createCheckoutSessionAction(formData?: FormData) {
         mode: "subscription",
         customer: customerId,
         client_reference_id: user.id,
-        line_items: [{ price: getStripePriceId(selectedPlan), quantity: 1 }],
+        line_items: [{ price: price.id, quantity: 1 }],
         success_url: `${siteUrl}/settings/billing?message=${encodeURIComponent("Pago completado. Activaremos tu plan en cuanto Stripe confirme la suscripcion.")}`,
         cancel_url: `${siteUrl}/settings/billing?message=${encodeURIComponent("Pago cancelado. No se ha cambiado tu plan.")}`,
         metadata: {

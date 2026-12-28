@@ -1,3 +1,4 @@
+import { readDocumentCopy } from "@/lib/document-copy";
 import Link from "next/link";
 import { createBudgetAction } from "@/app/actions/invoices";
 import { buttonClass } from "@/components/button-styles";
@@ -11,17 +12,18 @@ import { createClient, requireUser } from "@/lib/supabase/server";
 export default async function NewBudgetPage({
   searchParams,
 }: {
-  searchParams: Promise<{ message?: string }>;
+  searchParams: Promise<{ message?: string; copy?: string }>;
 }) {
   const user = await requireUser();
-  const { message } = await searchParams;
+  const { copy, message } = await searchParams;
   const locale = await getLocale();
   const t = getDictionary(locale);
   const supabase = await createClient();
   const { year } = currentMonthYear();
-  const [{ data: communities }, suggestedNumber] = await Promise.all([
+  const [{ data: communities }, suggestedNumber, source] = await Promise.all([
     supabase.from("communities").select("*").eq("owner_id", user.id).order("name"),
     suggestDocumentNumber(user.id, year, "budget"),
+    readDocumentCopy(supabase, user.id, "budget", copy),
   ]);
 
   return (
@@ -38,6 +40,10 @@ export default async function NewBudgetPage({
           <InvoiceForm ownerId={user.id}
             action={createBudgetAction}
             communities={communities}
+            initialClientId={source?.client ?? undefined}
+            key={copy}
+            items={source?.items}
+            initialNotes={source?.notes}
             documentType="budget"
             suggestedNumber={suggestedNumber}
             labels={t.forms.document}

@@ -4,6 +4,8 @@ import type { createClient } from "@/lib/supabase/server";
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
 
 export type PlanLimits = {
+  monthlyCents: number | null;
+  duplicateDocuments: boolean;
   clients: number | null;
   documentsPerMonth: number | null;
   monthlyBulkInvoices: boolean;
@@ -16,6 +18,8 @@ type PlanSource = LimitPlan | Pick<Profile, "plan" | "has_lifetime_access" | "is
 
 export const planLimits: Record<LimitPlan, PlanLimits> = {
   starter: {
+    monthlyCents: 0,
+    duplicateDocuments: false,
     clients: 5,
     documentsPerMonth: 20,
     monthlyBulkInvoices: false,
@@ -23,13 +27,17 @@ export const planLimits: Record<LimitPlan, PlanLimits> = {
     csvExport: false,
   },
   pro: {
-    clients: 30,
+    monthlyCents: 999,
+    duplicateDocuments: true,
+    clients: 50,
     documentsPerMonth: 100,
     monthlyBulkInvoices: false,
     companyLogo: true,
     csvExport: true,
   },
   premium: {
+    monthlyCents: 2999,
+    duplicateDocuments: true,
     clients: null,
     documentsPerMonth: null,
     monthlyBulkInvoices: true,
@@ -37,6 +45,8 @@ export const planLimits: Record<LimitPlan, PlanLimits> = {
     csvExport: true,
   },
   enterprise: {
+    monthlyCents: null,
+    duplicateDocuments: true,
     clients: null,
     documentsPerMonth: null,
     monthlyBulkInvoices: true,
@@ -122,7 +132,7 @@ export function getRemainingClientMessage(plan: PlanSource, currentClients: numb
   const planName = getPlanDisplayName(effectivePlan);
 
   if (remaining <= 0) {
-    return `Has alcanzado el limite de clientes de tu plan ${planName}. Actualiza a Premium para trabajar sin limites y generar facturas mensuales en lote.`;
+    return `Has alcanzado el límite de clientes de tu plan ${planName}. Actualiza a Premium para trabajar sin límites y generar facturas mensuales en lote.`;
   }
 
   return `Te quedan ${remaining} clientes disponibles en tu plan ${planName}.`;
@@ -140,7 +150,7 @@ export function getRemainingDocumentMessage(plan: PlanSource, documentsThisMonth
   const planName = getPlanDisplayName(effectivePlan);
 
   if (remaining <= 0) {
-    return `Has alcanzado el limite mensual de documentos de tu plan ${planName}. Actualiza tu plan para seguir creando documentos.`;
+    return `Has alcanzado el límite mensual de documentos de tu plan ${planName}. Actualiza tu plan para seguir creando documentos.`;
   }
 
   return `Te quedan ${remaining} documentos disponibles este mes en tu plan ${planName}.`;

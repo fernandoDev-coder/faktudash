@@ -186,6 +186,41 @@ test("security migrations execute against PostgreSQL and enforce access/atomicit
       await assert.rejects(db.exec("update public.invoices set created_at=now()-interval '2 months'"), /immutable creation time/);
     });
 
+    await t.test("Pro 50/100, Premium, logo policy and lossless downgrade", async () => {
+      async function changePlan(plan) {
+        await owner();
+        await db.query("update public.profiles set plan=$1 where id=$2", [plan, b]);
+        await actor(b);
+      }
+      const logo = "insert into storage.objects(bucket_id,name) values('company-logos',auth.uid()::text||'/demo.png')";
+      const company = "insert into public.company_settings(owner_id,fiscal_name,logo_url) values(auth.uid(),'Demo','https://example.test/a.png')";
+      await actor(b);
+      await assert.rejects(db.exec(logo), /row-level security/);
+      await assert.rejects(db.exec(company), /logo requires/);
+      await changePlan("pro");
+      await db.exec(logo);
+      await db.exec(company);
+      const clients = (n) => db.query("insert into public.communities(owner_id,name) select auth.uid(),'Extra '||i from generate_series(1,$1::int) i", [n]);
+      const docs = (n) => db.query(`insert into public.invoices(owner_id,community_id,invoice_number,invoice_date,month,year,subject)
+        select auth.uid(),$1,'P-'||i,current_date,2,2026,'Test' from generate_series(1,$2::int) i`, [foreign, n]);
+      // The preceding starter test created 5 clients and 20 documents.
+      await clients(45);
+      await docs(80);
+      await assert.rejects(clients(1), /plan limit/);
+      await assert.rejects(docs(1), /plan limit/);
+      await changePlan("premium");
+      await clients(2);
+      await docs(2);
+      await changePlan("starter");
+      await assert.rejects(clients(1), /plan limit/);
+      await assert.rejects(docs(1), /plan limit/);
+      await assert.rejects(db.exec("update public.company_settings set logo_url='https://example.test/b.png'"), /logo requires/);
+      await db.exec("update public.company_settings set fiscal_name='Existing'");
+      const { rows } = await db.query(`select (select count(*)::int from public.communities) as clients,
+        (select count(*)::int from public.invoices) as docs, logo_url from public.company_settings`);
+      assert.deepEqual(rows, [{clients:52, docs:102, logo_url:"https://example.test/a.png"}]);
+    });
+
     await t.test("fiscal issuance rejects direct tampering, locks lines and permits cancellation", async () => {
       await actor(a, "aal2");
       await db.query("insert into public.company_settings(owner_id,fiscal_name,tax_id,address) values($1,'Demo','00000000T','Demo')",[a]);

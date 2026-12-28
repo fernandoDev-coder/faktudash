@@ -6,7 +6,7 @@ import { Message } from "@/components/message";
 import { StatusBadge } from "@/components/status-badge";
 import { money } from "@/lib/format";
 import { getDictionary, getLocale } from "@/lib/i18n";
-import { canExportInvoices, getProfileForLimits } from "@/lib/plan-limits";
+import { canExportInvoices, getPlanLimits, getProfileForLimits } from "@/lib/plan-limits";
 import { createClient, requireUser } from "@/lib/supabase/server";
 import { invoiceStatuses, type InvoiceStatus, type InvoiceWithCommunity } from "@/lib/types";
 
@@ -27,6 +27,7 @@ export default async function InvoicesPage({
   const t = getDictionary(locale);
   const supabase = await createClient();
   const profile = await getProfileForLimits(supabase, user.id);
+  const canCopy = getPlanLimits(profile).duplicateDocuments;
   const canExportCsv = canExportInvoices(profile);
   const defaultExportRange = currentMonthRange();
 
@@ -177,9 +178,10 @@ export default async function InvoicesPage({
                     <p className="font-semibold tabular-nums">{money(invoice.total)}</p>
                   </div>
                   <div className="md:order-2"><StatusBadge status={invoice.status} labels={t.statuses} /></div>
-                  <Link href={`${url}/${draft ? "edit" : "print"}`} className="justify-self-end py-2 text-sm font-medium text-blue-700 hover:underline md:order-4">
-                    {draft ? t.common.edit : t.common.print}
-                  </Link>
+                  <div className="flex flex-wrap justify-end gap-x-4 text-sm font-medium text-blue-700 md:order-4">
+                    {canCopy && <Link href={`/invoices/new?copy=${invoice.id}`} className="py-2 hover:underline">{t.common.duplicate}</Link>}
+                    <Link href={`${url}/${draft ? "edit" : "print"}`} className="py-2 hover:underline">{draft ? t.common.edit : t.common.print}</Link>
+                  </div>
                 </div>
                 {(draft || invoice.status === "issued") && (
                   <details>

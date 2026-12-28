@@ -1,3 +1,4 @@
+import { getPlanLimits, getProfileForLimits } from "@/lib/plan-limits";
 import Link from "next/link";
 import { deleteInvoiceAction } from "@/app/actions/invoices";
 import { buttonClass } from "@/components/button-styles";
@@ -25,6 +26,7 @@ export default async function BudgetsPage({
   const locale = await getLocale();
   const t = getDictionary(locale);
   const supabase = await createClient();
+  const canCopy = getPlanLimits(await getProfileForLimits(supabase, user.id)).duplicateDocuments;
 
   const { data: communities } = await supabase.from("communities").select("*").eq("owner_id", user.id).order("name");
 
@@ -126,6 +128,7 @@ export default async function BudgetsPage({
                 </div>
               </div>
               <div className="mt-4 grid grid-cols-2 gap-2">
+                {canCopy && <Link href={`/budgets/new?copy=${budget.id}`} className={buttonClass({ variant: "ghost", size: "sm" })}>{t.common.duplicate}</Link>}
                 <Link href={`/budgets/${budget.id}/print`} className={buttonClass({ variant: "ghost", size: "full" })}>
                   {t.common.print}
                 </Link>
@@ -177,6 +180,7 @@ export default async function BudgetsPage({
                   </td>
                   <td className="px-4 py-3 text-right">
                     <div className="flex flex-wrap justify-end gap-2">
+                      {canCopy && <Link href={`/budgets/new?copy=${budget.id}`} className={buttonClass({ variant: "ghost", size: "sm" })}>{t.common.duplicate}</Link>}
                       <Link href={`/budgets/${budget.id}/print`} className={buttonClass({ variant: "ghost", size: "sm" })}>
                         {t.common.print}
                       </Link>

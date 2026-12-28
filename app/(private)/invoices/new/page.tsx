@@ -1,3 +1,4 @@
+import { readDocumentCopy } from "@/lib/document-copy";
 import Link from "next/link";
 import { createInvoiceAction } from "@/app/actions/invoices";
 import { buttonClass } from "@/components/button-styles";
@@ -11,17 +12,18 @@ import { createClient, requireUser } from "@/lib/supabase/server";
 export default async function NewInvoicePage({
   searchParams,
 }: {
-  searchParams: Promise<{ message?: string; client?: string }>;
+  searchParams: Promise<{ message?: string; copy?: string; client?: string }>;
 }) {
   const user = await requireUser();
-  const { message, client } = await searchParams;
+  const { copy, message, client } = await searchParams;
   const locale = await getLocale();
   const t = getDictionary(locale);
   const supabase = await createClient();
   const { year } = currentMonthYear();
-  const [{ data: communities }, suggestedNumber] = await Promise.all([
+  const [{ data: communities }, suggestedNumber, source] = await Promise.all([
     supabase.from("communities").select("*").eq("owner_id", user.id).order("name"),
     suggestInvoiceNumber(user.id, year),
+    readDocumentCopy(supabase, user.id, "invoice", copy),
   ]);
 
   return (
@@ -38,8 +40,10 @@ export default async function NewInvoicePage({
           <InvoiceForm ownerId={user.id}
             action={createInvoiceAction}
             communities={communities}
-            initialClientId={client}
-            key={client}
+            initialClientId={source?.client ?? client}
+            key={copy ?? client}
+            items={source?.items}
+            initialNotes={source?.notes}
             documentType="invoice"
             suggestedNumber={suggestedNumber}
             labels={t.forms.document}

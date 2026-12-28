@@ -46,6 +46,7 @@ type InvoiceFormProps = {
   items?: InvoiceItem[];
   suggestedNumber?: string;
   initialClientId?: string;
+  initialNotes?: string | null;
   labels?: Readonly<DocumentFormLabels>;
   months?: readonly string[];
   statusLabels?: Readonly<Record<InvoiceStatus, string>>;
@@ -105,6 +106,7 @@ export function InvoiceForm({
   items = [],
   suggestedNumber,
   initialClientId,
+  initialNotes,
   labels = defaultLabels,
   months = defaultMonthNames,
   statusLabels = defaultStatusLabels,
@@ -267,7 +269,7 @@ export function InvoiceForm({
 
       <label className="block">
         <span className="text-sm font-medium">{labels.notes} ({labels.optional})</span>
-        <textarea name="notes" defaultValue={invoice?.notes ?? ""} rows={2}
+        <textarea name="notes" defaultValue={invoice?.notes ?? initialNotes ?? ""} rows={2}
           className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm" />
       </label>
 
