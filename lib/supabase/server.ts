@@ -1,52 +1,50 @@
 import "server-only";
 
+import { canUseAuthEnvironment } from "@/lib/supabase/environment";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { createServerClient, type CookieOptions } from "@supabase/ssr";
+import { createServerClient } from "@supabase/ssr";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import type { User } from "@supabase/supabase-js";
 import type { Database } from "@/lib/types";
+import { sessionCookies } from "@/lib/supabase/session-cookies";
 
 type CreateClientOptions = {
   persistSession?: boolean;
 };
 
 export async function createClient(options: CreateClientOptions = {}) {
+  if (!canUseAuthEnvironment()) throw new Error("Authenticated previews require an isolated Supabase test project.");
   const cookieStore = await cookies();
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  const persistSession = options.persistSession ?? true;
 
   if (!url || !anonKey) {
     throw new Error("Faltan NEXT_PUBLIC_SUPABASE_URL o NEXT_PUBLIC_SUPABASE_ANON_KEY.");
   }
 
   return createServerClient<Database>(url, anonKey, {
-    cookies: {
+    cookies: sessionCookies({
       getAll() {
         return cookieStore.getAll();
       },
       setAll(cookiesToSet) {
         try {
           cookiesToSet.forEach(({ name, value, options }) => {
-            if (persistSession) {
-              cookieStore.set(name, value, options);
-              return;
-            }
-
-            cookieStore.set(name, value, withoutPersistentExpiry(options));
+            cookieStore.set(name, value, options);
           });
         } catch {
           // Server Components cannot always write cookies. Server Actions can.
         }
       },
-    },
+    }, options.persistSession),
   });
 }
 
 let adminClient: ReturnType<typeof createSupabaseClient<Database>> | null = null;
 
 export function createAdminClient() {
+  if (!canUseAuthEnvironment()) throw new Error("Authenticated previews require an isolated Supabase test project.");
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
@@ -66,13 +64,6 @@ export function createAdminClient() {
   return adminClient;
 }
 
-function withoutPersistentExpiry(options: CookieOptions) {
-  const sessionCookieOptions = { ...options };
-  delete sessionCookieOptions.maxAge;
-  delete sessionCookieOptions.expires;
-  return sessionCookieOptions;
-}
-
 export async function getUser(): Promise<User | null> {
   const supabase = await createClient();
   const {
@@ -83,6 +74,7 @@ export async function getUser(): Promise<User | null> {
 }
 
 export async function requireUser(): Promise<User> {
+  if (!canUseAuthEnvironment()) redirect("/login");
   const user = await getUser();
 
   if (!user) {

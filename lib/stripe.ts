@@ -5,6 +5,10 @@ let stripeClient: Stripe | null = null;
 export function getStripe() {
   const secretKey = process.env.STRIPE_SECRET_KEY;
 
+  if (process.env.VERCEL_ENV === "preview" && !secretKey?.startsWith("sk_test_")) {
+    throw new Error("Las vistas previas requieren Stripe de prueba.");
+  }
+
   if (!secretKey) {
     throw new Error("Falta STRIPE_SECRET_KEY.");
   }
