@@ -6,5 +6,5 @@
     }
   },
   "installCommand": "node --test tests/postcss-config.test.mjs && npm ci --ignore-scripts",
-  "buildCommand": "npm run build:clean"
+  "buildCommand": "if [ \"$VERCEL_ENV\" = preview ] && [ \"$APP_ENV\" = test ] && [ \"$SUPABASE_TEST_PROJECT_REF\" = qeozuhmhqsncetwgohcv ]; then node scripts/verify-staging-integration.mjs || exit 1; fi; npm run build:clean"
 }
