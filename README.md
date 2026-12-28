@@ -11,7 +11,8 @@ Beta privada/pre-lanzamiento. La aplicacion incluye una arquitectura inicial ori
 Usa Node.js 24, como en CI y Vercel. Si usas nvm, ejecuta `nvm install` y `nvm use` antes de instalar dependencias.
 
 ```bash
-npm ci
+node --test tests/postcss-config.test.mjs
+npm ci --ignore-scripts
 cp .env.example .env.local
 npm run dev
 ```
@@ -23,7 +24,9 @@ Configura `.env.local` con valores propios. No publiques credenciales, correos p
 ```bash
 npm run lint
 npm test
-npm run build
+npm run typecheck
+npm run build:clean
+npm audit --audit-level=moderate
 ```
 
 Los scripts administrativos y de seed estan protegidos por variables privadas y guardas de entorno. Ejecutalos solo contra proyectos de desarrollo o test.
