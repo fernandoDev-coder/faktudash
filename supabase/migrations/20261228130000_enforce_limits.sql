@@ -22,7 +22,7 @@ begin
     return new;
   end if;
   if tg_table_name = 'communities' then
-    quota := case when account.plan = 'pro' then 30 else 5 end;
+    quota := case when account.plan = 'pro' then 50 else 5 end;
     select count(*) into used from public.communities where owner_id=new.owner_id;
   else
     quota := case when account.plan = 'pro' then 100 else 20 end;
