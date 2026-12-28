@@ -216,6 +216,10 @@ test("security migrations execute against PostgreSQL and enforce access/atomicit
       await assert.rejects(docs(1), /plan limit/);
       await assert.rejects(db.exec("update public.company_settings set logo_url='https://example.test/b.png'"), /logo requires/);
       await db.exec("update public.company_settings set fiscal_name='Existing'");
+      // The settings form upserts all fields, including the existing logo after a downgrade.
+      const upsert = company + " on conflict (owner_id) do update set fiscal_name=excluded.fiscal_name, logo_url=excluded.logo_url";
+      await db.exec(upsert);
+      await assert.rejects(db.exec(upsert.replace("a.png", "changed.png")), /logo requires/);
       const { rows } = await db.query(`select (select count(*)::int from public.communities) as clients,
         (select count(*)::int from public.invoices) as docs, logo_url from public.company_settings`);
       assert.deepEqual(rows, [{clients:52, docs:102, logo_url:"https://example.test/a.png"}]);

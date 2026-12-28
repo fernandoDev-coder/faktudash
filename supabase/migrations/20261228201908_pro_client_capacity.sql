@@ -46,7 +46,9 @@ begin
   return new;
 end;
 $$;
-create trigger enforce_logo_plan before insert or update of logo_url on public.company_settings
+-- AFTER sees the final operation of INSERT ... ON CONFLICT DO UPDATE.
+-- Raising here rolls back the entire statement, including unauthorized uploads to settings.
+create trigger enforce_logo_plan after insert or update of logo_url on public.company_settings
   for each row execute function public.check_company_logo_plan();
 
 -- Restrictive policies complement existing owner and MFA checks, leaving other buckets alone.
