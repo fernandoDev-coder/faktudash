@@ -168,16 +168,16 @@ const es = {
       {
         question: "¿Puedo crear facturas mensuales recurrentes?",
         answer:
-          "Sí. FaktuDash está orientado a negocios con clientes recurrentes. Las funciones avanzadas de facturación mensual en lote están pensadas para el plan Premium.",
+          "Con Premium puedes elegir los clientes de cada mes y preparar sus borradores en lote. Tú revisas y emites cada factura.",
       },
       {
         question: "¿Qué diferencia hay entre Pro y Premium?",
         answer:
-          "Pro está pensado para autónomos con una cartera pequeña o media que quieren facturar de forma ordenada. Premium está pensado para negocios con más volumen o clientes recurrentes que quieren generar facturas mensuales en lote y trabajar sin límites.",
+          "Pro incluye logo, duplicación de documentos y exportación CSV. Premium añade la facturación mensual en lote y elimina los límites comerciales de clientes y documentos.",
       },
       {
-        question: "¿Puedo cancelar cuando quiera?",
-        answer: "Sí. Puedes cancelar tu suscripción cuando quieras desde tu cuenta.",
+        question: "¿Se me cobrará al pedir acceso?",
+        answer: "La beta privada es gratuita. Solicitar acceso a Pro o Premium no activa pagos. Para cambiar tu acceso, escribe a soporte.",
       },
       {
         question: "¿Puedo exportar mis datos?",
@@ -194,7 +194,7 @@ const es = {
       {
         question: "¿Cuál es el estado de FaktuDash respecto a VeriFactu?",
         answer:
-          "Actualmente FaktuDash esta en fase beta privada/pre-lanzamiento y todavia no garantiza cumplimiento VeriFactu ni dispone de declaracion responsable como Sistema Informatico de Facturacion adaptado. Estamos preparando la arquitectura para alinearla con los requisitos del Reglamento de Sistemas Informaticos de Facturacion, incluyendo trazabilidad, registros de alta/anulacion, inmutabilidad y futura integracion con AEAT.",
+          "FaktuDash está en beta privada. No dispone de declaración responsable como sistema de facturación adaptado ni garantiza el cumplimiento de VeriFactu. Utiliza datos de prueba.",
       },
     ],
   },
@@ -761,16 +761,16 @@ const en = {
       {
         question: "Can I create recurring monthly invoices?",
         answer:
-          "Yes. FaktuDash is oriented to businesses with recurring clients. Advanced batch monthly invoicing features are designed for the Premium plan.",
+          "With Premium you can select clients each month and prepare drafts in a batch. You review and issue each invoice.",
       },
       {
         question: "What is the difference between Pro and Premium?",
         answer:
-          "Pro is for freelancers with a small or medium client portfolio who want orderly invoicing. Premium is for higher-volume or recurring-client businesses that want batch monthly invoicing and no limits.",
+          "Pro includes custom logos, document duplication and CSV exports. Premium adds monthly batches and removes commercial limits on clients and documents.",
       },
       {
-        question: "Can I cancel whenever I want?",
-        answer: "Yes. You can cancel your subscription from your account whenever you want.",
+        question: "Will requesting access cost anything?",
+        answer: "The private beta is free. Requesting Pro or Premium does not start a paid subscription. Contact support to change your access.",
       },
       {
         question: "Can I export my data?",
@@ -787,7 +787,7 @@ const en = {
       {
         question: "What is FaktuDash's status regarding VeriFactu?",
         answer:
-          "FaktuDash is currently in private beta/pre-launch and does not yet guarantee VeriFactu compliance or have a declaration of responsibility as an adapted invoicing system. We are preparing the architecture to align it with invoicing system regulation requirements, including traceability, issue/cancellation records, immutability and future AEAT integration.",
+          "FaktuDash is in private beta. It has no declaration of conformity as an adapted invoicing system and does not guarantee VeriFactu compliance. Use test data.",
       },
     ],
   },
