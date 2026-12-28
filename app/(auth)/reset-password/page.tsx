@@ -1,3 +1,4 @@
+import { canUseAuthEnvironment } from "@/lib/supabase/environment";
 import Link from "next/link";
 import { updateRecoveredPasswordAction } from "@/app/actions/auth";
 import { BrandLogo } from "@/components/brand-logo";
@@ -14,6 +15,7 @@ export default async function ResetPasswordPage({
 }: {
   searchParams: Promise<{ message?: string }>;
 }) {
+  if (!canUseAuthEnvironment()) return null;
   const { message } = await searchParams;
   const locale = await getLocale();
   const t = getDictionary(locale);

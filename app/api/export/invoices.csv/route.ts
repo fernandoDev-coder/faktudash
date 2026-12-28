@@ -1,3 +1,4 @@
+import { canUseAuthEnvironment } from "@/lib/supabase/environment";
 import { NextResponse } from "next/server";
 import { createAuditLog } from "@/lib/audit";
 import { canExportInvoices, getProfileForLimits } from "@/lib/plan-limits";
@@ -29,6 +30,7 @@ const csvHeaders = [
 ] as const;
 
 export async function GET(request: Request) {
+  if (!canUseAuthEnvironment()) return csvError("No autenticado.", 401);
   const supabase = await createClient();
   const {
     data: { user },
