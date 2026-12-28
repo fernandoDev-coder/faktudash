@@ -72,7 +72,7 @@ export async function createClientAction(formData: FormData) {
     .single();
 
   if (error || !createdClient) {
-    redirect(`/clients/new?message=${encodeURIComponent(error?.message ?? "No se pudo crear el cliente.")}`);
+    redirect(`/clients/new?message=${encodeURIComponent("No se pudo crear el cliente.")}`);
   }
 
   await createAuditLog(supabase, user.id, "client", createdClient.id, "client_created");
@@ -103,7 +103,7 @@ export async function updateClientAction(formData: FormData) {
     .maybeSingle();
 
   if (error || !updatedClient) {
-    redirect(`/clients/${id}/edit?message=${encodeURIComponent(error?.message ?? "Cliente no encontrado.")}`);
+    redirect(`/clients/${id}/edit?message=${encodeURIComponent("Cliente no encontrado.")}`);
   }
 
   await createAuditLog(supabase, user.id, "client", id, "client_updated");
@@ -127,7 +127,7 @@ export async function deleteClientAction(formData: FormData) {
     .maybeSingle();
 
   if (error || !deletedClient) {
-    redirect(`/clients?message=${encodeURIComponent(error?.message ?? "Cliente no encontrado.")}`);
+    redirect(`/clients?message=${encodeURIComponent("Cliente no encontrado.")}`);
   }
 
   revalidatePath("/clients");
