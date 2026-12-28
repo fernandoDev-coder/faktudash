@@ -1,3 +1,4 @@
+import { contactEmails, contactHref } from "@/lib/beta-config";
 import type { Metadata } from "next";
 import { EnglishLegalPage } from "@/components/english-legal-page";
 import { getLocale } from "@/lib/i18n";
@@ -12,38 +13,24 @@ export const metadata: Metadata = {
 export default async function CookiesPage() {
   if (await getLocale() === "en") return <EnglishLegalPage kind="cookies" />;
   return (
-    <LegalPage title="Politica de cookies" updatedAt="Noviembre 2026">
-      <LegalSection title="Uso de cookies">
-        <p>
-          FaktuDash utiliza cookies tecnicas necesarias para iniciar sesion, mantener la seguridad, recordar
-          preferencias basicas y hacer funcionar la aplicacion durante la beta privada.
-        </p>
+    <LegalPage title="Política de cookies" updatedAt="28 de diciembre de 2026">
+      <LegalSection title="Sesión y seguridad">
+        <p>Las cookies técnicas de Supabase permiten identificar tu sesión y completar el acceso. Son de sesión salvo que elijas recordarla, en cuyo caso su duración máxima por escritura es de 30 días. La cookie faktudash-remember-session conserva tu elección durante la sesión o un año si activas esa opción. El indicador técnico faktudash-cookie-v2 facilita la actualización de sesiones antiguas y dura 30 días.</p>
       </LegalSection>
-      <LegalSection title="Cookies tecnicas">
-        <p>
-          Se pueden usar cookies de autenticacion de Supabase, cookies de sesion necesarias y la cookie
-          faktudash_locale para recordar el idioma elegido por el usuario.
-          La sesión recordada dura hasta 30 días; sin esa opción se usan cookies de sesión. El tema y los borradores
-          se guardan localmente en el dispositivo. Las contraseñas y códigos MFA se excluyen del autoguardado.
-        </p>
+      <LegalSection title="Idioma y tema">
+        <p>Al elegir idioma, faktudash_locale lo recuerda durante un año. El tema elegido se guarda en el almacenamiento local con la clave faktudash-theme hasta que lo cambies o borres los datos del sitio.</p>
       </LegalSection>
-      <LegalSection title="Analitica o marketing">
-        <p>
-          Actualmente FaktuDash no utiliza cookies de analisis, publicidad, remarketing ni seguimiento comercial. Por
-          ese motivo no se carga un banner de consentimiento para cookies no necesarias.
-        </p>
+      <LegalSection title="Borradores locales">
+        <p>Puedes activar una copia automática de formularios de contacto, clientes, facturas y presupuestos. Puede incluir datos personales. Evita usarla en dispositivos compartidos. Se excluyen los campos de contraseña y archivos. La copia permanece en el navegador hasta que la descartes o borres los datos del sitio, incluso después de enviar el formulario.</p>
       </LegalSection>
-      <LegalSection title="Stripe">
-        <p>
-          Stripe puede usar sus propias cookies o tecnologias equivalentes si en el futuro se habilitan pagos o paginas
-          externas de checkout. Durante la beta privada los pagos reales estan desactivados.
-        </p>
+      <LegalSection title="Analítica, publicidad y pagos">
+        <p>FaktuDash no utiliza cookies de análisis, publicidad ni seguimiento comercial en esta versión. Los pagos están desactivados. Si se habilita el pago externo, será necesario revisar las tecnologías de Stripe antes de su uso.</p>
       </LegalSection>
-      <LegalSection title="Gestion">
-        <p>
-          El usuario puede borrar o bloquear cookies desde la configuracion de su navegador. Si bloquea cookies
-          tecnicas, algunas partes de la aplicacion pueden dejar de funcionar.
-        </p>
+      <LegalSection title="Cómo cambiar tus preferencias">
+        <p>Puedes elegir otro idioma o tema, descartar los borradores desde cada formulario y borrar cookies o almacenamiento desde los ajustes del navegador. Bloquear las cookies técnicas puede impedir el acceso a tu cuenta.</p>
+      </LegalSection>
+      <LegalSection title="Contacto">
+        <a href={contactHref(contactEmails.privacy)}>{contactEmails.privacy}</a>
       </LegalSection>
     </LegalPage>
   );

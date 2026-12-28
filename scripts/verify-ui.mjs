@@ -21,7 +21,7 @@ try {
       const page = await context.newPage();
       const errors = [];
       page.on("pageerror", (error) => errors.push(error.name));
-      for (const width of [320, 390, 768, 1440]) {
+      for (const width of [320, 375, 390, 768, 1024, 1440, 1920]) {
         await page.setViewportSize({ width, height: 900 });
         for (const route of ["/", "/pricing", "/demo", "/contact", "/register", "/not-a-real-route"]) {
           const response = await page.goto(base + route);
@@ -31,6 +31,16 @@ try {
           assert.equal(overflow, false, `${locale}/${theme}/${width}/${route} overflow`);
           assert.equal(await page.locator("html").getAttribute("lang"), locale);
           assert.equal(await page.locator("html").getAttribute("data-theme"), theme);
+          if (route === "/demo") {
+            const exit = page.getByRole("link", { name: locale === "es" ? "Salir de la demo" : "Exit demo" });
+            assert.equal(await exit.getAttribute("href"), "/");
+            assert.ok(await exit.evaluate((el) => {
+              const box = el.getBoundingClientRect();
+              const parent = el.parentElement.getBoundingClientRect();
+              return box.width > 0 && box.height >= 40 && box.left >= parent.left && box.right <= parent.right
+                && box.top >= parent.top && box.bottom <= parent.bottom && el.scrollWidth <= el.clientWidth;
+            }), `Exit link bounds at ${width}`);
+          }
           if (width === 390 && ["/", "/demo", "/contact"].includes(route)) {
             await page.screenshot({ path: `${out}/${locale}-${theme}-${route.slice(1) || "home"}.png`, fullPage: true });
           }
@@ -78,6 +88,8 @@ try {
   assert.match(await page.locator("#monthly-demo").innerText(), /338,80/);
   await page.getByRole("button", { name: "Reiniciar demo" }).click();
   assert.equal(await page.getByRole("heading", { name: /borradores simulados/ }).count(), 0);
+  await page.getByRole("link", { name: "Salir de la demo" }).click();
+  await page.waitForURL(base + "/");
   await page.goto(base + "/contact?secret=must-not-share");
   await page.locator('[name="name"]').fill("   ");
   await page.locator('[name="email"]').fill("fictional@example.test");
@@ -85,6 +97,8 @@ try {
   await page.locator('[name="message"]').fill("A fictional message with enough characters.");
   await page.getByRole("button", { name: "Preparar correo", exact: true }).click();
   assert.equal(await page.locator('[name="name"]').evaluate((el) => el.validity.valid), false);
+  assert.equal(await page.evaluate(() => localStorage.getItem("faktudash-contact-es")), null);
+  await page.getByLabel("Guardar una copia automática en este dispositivo").check();
   await page.locator('[name="name"]').fill("Fictional user");
   await page.locator('[name="message"]').fill("line\n".repeat(60));
   await page.waitForTimeout(600);

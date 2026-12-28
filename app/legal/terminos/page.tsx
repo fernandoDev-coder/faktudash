@@ -13,50 +13,21 @@ export const metadata: Metadata = {
 export default async function TermsPage() {
   if (await getLocale() === "en") return <EnglishLegalPage kind="terms" />;
   return (
-    <LegalPage title="Terminos y condiciones" updatedAt="Noviembre 2026">
-      <LegalSection title="Servicio en beta privada">
-        <p>
-          FaktuDash permite gestionar clientes, facturas, presupuestos, gastos, datos de empresa y planes de uso desde
-          una aplicacion web. Actualmente el servicio esta en beta privada y puede cambiar antes del lanzamiento
-          comercial.
-        </p>
+    <LegalPage title="Términos y condiciones" updatedAt="28 de diciembre de 2026">
+      <LegalSection title="Beta privada">
+        <p>FaktuDash permite gestionar clientes, facturas, presupuestos, gastos y datos de empresa. La beta puede experimentar cambios, errores e interrupciones. Guarda copias de los documentos importantes.</p>
       </LegalSection>
-      <LegalSection title="Planes">
-        <p>
-          El plan Gratis esta disponible con limites de uso. Los planes Pro y Premium pueden mostrarse como referencia
-          o acceso anticipado, pero no implican contratacion activa ni cobros reales durante la beta privada.
-        </p>
+      <LegalSection title="Planes y límites">
+        <p>Cada plan tiene las capacidades indicadas en Precios. Las facturas y presupuestos consumen la cuota de documentos. Al bajar de plan se conservan los documentos existentes y pueden limitarse nuevas operaciones.</p>
       </LegalSection>
-      <LegalSection title="Pagos y cancelacion">
-        <p>
-          Los pagos reales estan desactivados durante la beta privada. Stripe puede permanecer configurado en modo de
-          desarrollo o pruebas para preparar el lanzamiento comercial futuro.
-        </p>
+      <LegalSection title="Pagos y cancelación">
+        <p>Los precios son una propuesta comercial. Solicitar acceso en la beta no genera un cargo ni activa una suscripción de pago. Contacta con soporte para gestionar tu acceso.</p>
       </LegalSection>
-      <LegalSection title="Uso correcto">
-        <p>
-          El usuario se compromete a usar la herramienta de forma licita y a revisar los datos fiscales, importes,
-          impuestos y textos incluidos en los documentos emitidos.
-        </p>
+      <LegalSection title="Responsabilidad de uso">
+        <p>Protege tus credenciales y utiliza datos que estés autorizado a tratar. Verifica los datos fiscales, la numeración, impuestos e importes antes de emitir un documento. Consulta a un profesional si tienes dudas sobre las obligaciones aplicables a tu actividad.</p>
       </LegalSection>
-      <LegalSection title="Responsabilidad fiscal">
-        <p>
-          FaktuDash no sustituye el asesoramiento de una gestoria, asesor fiscal o profesional cualificado. El usuario
-          es responsable de comprobar que sus facturas, presupuestos, gastos, impuestos y datos legales cumplen la
-          normativa aplicable a su actividad.
-        </p>
-      </LegalSection>
-      <LegalSection title="Disponibilidad y cambios">
-        <p>
-          Al estar en beta, pueden existir errores, interrupciones, cambios de funcionalidad o ajustes de limites. Se
-          intentara comunicar cualquier cambio relevante a los usuarios afectados.
-        </p>
-      </LegalSection>
-      <LegalSection title="Datos y seguridad">
-        <p>
-          El usuario debe custodiar sus credenciales y mantener actualizados sus datos de cuenta. Para incidencias de
-          soporte puedes escribir a <a href={contactHref(contactEmails.support)}>{contactEmails.support}</a>.
-        </p>
+      <LegalSection title="Contacto">
+        <a href={contactHref(contactEmails.support)}>{contactEmails.support}</a>
       </LegalSection>
     </LegalPage>
   );

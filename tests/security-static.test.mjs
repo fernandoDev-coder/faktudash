@@ -455,7 +455,7 @@ test("private beta disables real payments and removes legal placeholders", () =>
   assert.match(footer, /contactEmails\.privacy/);
   assert.match(footer, /contactEmails\.support/);
   assert.doesNotMatch(legalPages, /pendiente de completar|sustituye este texto|\[tu nombre\]|\[NIF\]|\[CIF\]|\[direccion\]|\[dirección\]/i);
-  assert.match(legalPages, /no utiliza cookies de analisis/);
+  assert.match(legalPages, /no utiliza cookies de análisis/);
   assert.doesNotMatch(packageJson, /@vercel\/analytics|@vercel\/speed-insights|posthog|hotjar|clarity/i);
   assert.doesNotMatch(layout + homePage, /GoogleAnalytics|gtag|fbq|posthog|hotjar|clarity/i);
 });
