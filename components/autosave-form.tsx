@@ -121,9 +121,9 @@ export function AutosaveForm({ children, storageKey, savedLabel = "Borrador guar
       onSubmit?.(event);
     }} onInput={(event) => {
       onInput?.(event);
-      if ((event.target as HTMLInputElement).name) saveDraft();
+      if (event.target instanceof Element && event.target.hasAttribute("name")) saveDraft();
     }} onChange={(event) => {
-      if ((event.target as HTMLInputElement).name) saveDraft();
+      if (event.target instanceof Element && event.target.hasAttribute("name")) saveDraft();
     }} autoComplete={autoComplete} className={className}>
       <label className="flex min-h-11 items-center gap-3 text-sm text-zinc-600">
         <input type="checkbox" className="size-4 shrink-0 accent-app-accent" checked={enabled}
