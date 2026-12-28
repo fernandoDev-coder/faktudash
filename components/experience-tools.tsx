@@ -1,5 +1,6 @@
 "use client";
 
+import { getPublicShareUrl } from "@/lib/site-url";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -144,7 +145,7 @@ export function ExperienceTools({ labels }: { labels: ExperienceLabels }) {
   async function sharePage() {
     setToolsOpen(false);
     toolsButtonRef.current?.focus();
-    const shareData = { title: document.title, url: window.location.href };
+    const shareData = { title: "FaktuDash", url: getPublicShareUrl(window.location.pathname) };
     try {
       if (navigator.share) {
         await navigator.share(shareData);

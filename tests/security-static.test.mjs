@@ -239,13 +239,17 @@ test("repository does not contain published default passwords or privileged pers
   const combined = listTextProjectFiles()
     .map((file) => readFileSync(file, "utf8"))
     .join("\n");
-  const publishedSeedPassword = ["Test", "Gratis", "2026", "!"].join("");
   const privilegedEmailNames = new RegExp(`${["fernando", "laramillan"].join("")}|${["jandry", "38"].join("")}`, "i");
   const oldContactEmail = new RegExp(`${["faktudash", "gmail"].join("@").replace("@", "@")}\\.com`, "i");
 
-  assert.doesNotMatch(combined, new RegExp(publishedSeedPassword.replace("!", "\\!")));
-  assert.doesNotMatch(combined, privilegedEmailNames);
-  assert.doesNotMatch(combined, oldContactEmail);
+  // Check literal credentials without reconstructing the previously published seed.
+  const literal = /(?:\bpassword|SEED_\w+_PASSWORD)\s*[:=]\s*["'\x60][^"'\x60\n]{8,}["'\x60]/i;
+  for (const file of listTextProjectFiles()) {
+    if (/\/(?:tests\/|lib\/i18n\.ts$)/.test(file.pathname)) continue;
+    assert.ok(!literal.test(readFileSync(file, "utf8")), "Potential hard-coded password");
+  }
+  assert.ok(!privilegedEmailNames.test(combined), "Unexpected privileged email");
+  assert.ok(!oldContactEmail.test(combined), "Unexpected public address");
   assert.doesNotMatch(readProjectFile(".env.example"), /SEED_FREE_USER_PASSWORD=.+/);
   assert.match(readProjectFile(".env.example"), /SUPER_ADMIN_EMAIL=\r?\n/);
   assert.match(readProjectFile(".env.example"), /LIFETIME_PREMIUM_EMAIL=\r?\n/);
