@@ -63,7 +63,7 @@ test("RLS policies tie invoice relationships to the authenticated owner", () => 
 test("dependency policy pins coordinated patched Next packages and overrides vulnerable PostCSS", () => {
   const packageJson = JSON.parse(readProjectFile("package.json"));
 
-  assert.equal(packageJson.dependencies.next, "16.4.3");
+  assert.equal(packageJson.dependencies.next, "16.4.6");
   assert.equal(packageJson.devDependencies["eslint-config-next"], packageJson.dependencies.next);
   assert.equal(packageJson.overrides.postcss, "8.5.28");
   assert.equal(packageJson.overrides["@next/eslint-plugin-next"]["fast-glob"], "npm:tinyglobby@0.2.17");
@@ -239,13 +239,17 @@ test("repository does not contain published default passwords or privileged pers
   const combined = listTextProjectFiles()
     .map((file) => readFileSync(file, "utf8"))
     .join("\n");
-  const publishedSeedPassword = ["Test", "Gratis", "2026", "!"].join("");
   const privilegedEmailNames = new RegExp(`${["fernando", "laramillan"].join("")}|${["jandry", "38"].join("")}`, "i");
   const oldContactEmail = new RegExp(`${["faktudash", "gmail"].join("@").replace("@", "@")}\\.com`, "i");
 
-  assert.doesNotMatch(combined, new RegExp(publishedSeedPassword.replace("!", "\\!")));
-  assert.doesNotMatch(combined, privilegedEmailNames);
-  assert.doesNotMatch(combined, oldContactEmail);
+  // Check literal credentials without reconstructing the previously published seed.
+  const literal = /(?:\bpassword|SEED_\w+_PASSWORD)\s*[:=]\s*["'\x60][^"'\x60\n]{8,}["'\x60]/i;
+  for (const file of listTextProjectFiles()) {
+    if (/\/(?:tests\/|lib\/i18n\.ts$)/.test(file.pathname)) continue;
+    assert.ok(!literal.test(readFileSync(file, "utf8")), "Potential hard-coded password");
+  }
+  assert.ok(!privilegedEmailNames.test(combined), "Unexpected privileged email");
+  assert.ok(!oldContactEmail.test(combined), "Unexpected public address");
   assert.doesNotMatch(readProjectFile(".env.example"), /SEED_FREE_USER_PASSWORD=.+/);
   assert.match(readProjectFile(".env.example"), /SUPER_ADMIN_EMAIL=\r?\n/);
   assert.match(readProjectFile(".env.example"), /LIFETIME_PREMIUM_EMAIL=\r?\n/);
@@ -488,7 +492,7 @@ test("CI runs security checks and Dependabot is configured", () => {
   assert.match(ci, /npm run lint/);
   assert.match(ci, /npm test/);
   assert.match(ci, /npm run build/);
-  assert.match(ci, /npm audit --audit-level=high/);
+  assert.match(ci, /npm audit --audit-level=moderate/);
   assert.match(ci, /gitleaks\/gitleaks-action/);
   assert.match(ci, /contents: read/);
   assert.match(dependabot, /package-ecosystem: "npm"/);

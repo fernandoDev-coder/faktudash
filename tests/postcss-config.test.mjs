@@ -14,5 +14,6 @@ export default config;`;
 
 test("PostCSS config contains only the reviewed Tailwind plugin declaration", () => {
   const source = readFileSync(new URL("../postcss.config.mjs", import.meta.url), "utf8");
-  assert.equal(source.replaceAll("\r\n", "\n").replace(/\n$/, ""), approvedConfig);
+  assert.ok(source.replaceAll("\r\n", "\n").replace(/\n$/, "") === approvedConfig,
+    "Unexpected PostCSS configuration. Stop before installation or build.");
 });
