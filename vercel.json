@@ -1,5 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": {
+    "deploymentEnabled": {
+      "feature/rebranding-v2": false
+    }
+  },
   "installCommand": "node --test tests/postcss-config.test.mjs && npm ci --ignore-scripts",
   "buildCommand": "npm run build:clean"
 }
