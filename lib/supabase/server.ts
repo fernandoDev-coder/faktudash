@@ -1,5 +1,6 @@
 import "server-only";
 
+import { canUseAuthEnvironment } from "@/lib/supabase/environment";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createServerClient } from "@supabase/ssr";
@@ -13,6 +14,7 @@ type CreateClientOptions = {
 };
 
 export async function createClient(options: CreateClientOptions = {}) {
+  if (!canUseAuthEnvironment()) throw new Error("Authenticated previews require an isolated Supabase test project.");
   const cookieStore = await cookies();
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -42,6 +44,7 @@ export async function createClient(options: CreateClientOptions = {}) {
 let adminClient: ReturnType<typeof createSupabaseClient<Database>> | null = null;
 
 export function createAdminClient() {
+  if (!canUseAuthEnvironment()) throw new Error("Authenticated previews require an isolated Supabase test project.");
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
@@ -71,6 +74,7 @@ export async function getUser(): Promise<User | null> {
 }
 
 export async function requireUser(): Promise<User> {
+  if (!canUseAuthEnvironment()) redirect("/login");
   const user = await getUser();
 
   if (!user) {
