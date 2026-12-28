@@ -63,7 +63,7 @@ try {
   step = "RLS, profile permissions and Storage integration suite";
   const [a, b] = accounts;
   // Only report the TAP aggregate, never raw errors, credentials or response bodies.
-  const test = spawnSync(process.execPath, ["--test", "tests/security-rls.integration.test.mjs"], {
+  const test = spawnSync(process.execPath, ["--test", "--test-reporter=tap", "tests/security-rls.integration.test.mjs"], {
     cwd: process.cwd(), timeout: 90000, encoding: "utf8", maxBuffer: 1024 * 1024,
     env: { ...env, SECURITY_TEST_ISOLATED: "true",
       SECURITY_TEST_EXPECTED_HOST: target.hostname,
@@ -71,6 +71,12 @@ try {
       SECURITY_TEST_USER_B_EMAIL: b.email, SECURITY_TEST_USER_B_PASSWORD: b.password }
   });
   const result = test.stdout ?? "";
+  const counts = ["tests", "pass", "fail", "skipped"].map(name => {
+    const value = new RegExp("^# " + name + " (\\d+)\\s*$", "m").exec(result)?.[1];
+    return name + "=" + (value ?? "unavailable");
+  });
+  const failedCases = [...result.matchAll(/^not ok (\d+) - /gm)].map(match => match[1]);
+  console.log("STAGING_SMOKE: TAP " + counts.join(" ") + " failed case numbers=" + (failedCases.join(",") || "none"));
   ok(test.status === 0 && /^# pass 3\s*$/m.test(result) &&
     /^# fail 0\s*$/m.test(result) && /^# skipped 0\s*$/m.test(result));
   console.log("STAGING_SMOKE: 3 external RLS/Storage integrations PASS");
