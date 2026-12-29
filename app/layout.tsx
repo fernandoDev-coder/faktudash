@@ -4,6 +4,8 @@ import { ExperienceTools } from "@/components/experience-tools";
 import { TextareaAutosize } from "@/components/textarea-autosize";
 import { getDictionary, getLocale } from "@/lib/i18n";
 import { getSiteUrl } from "@/lib/site-url";
+import { Consent } from "@/components/consent";
+import { measurementId } from "@/lib/analytics-config";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -83,6 +85,7 @@ export default async function RootLayout({
       <body className="min-h-full flex flex-col">
         <a href="#main-content" className="skip-link print:hidden">{locale === "es" ? "Saltar al contenido" : "Skip to content"}</a>
         {children}
+        <Consent es={locale === "es"} id={measurementId()} />
         <TextareaAutosize />
         <ExperienceTools
           labels={{

@@ -48,7 +48,7 @@ export function PlanComparison({ locale, access, actions, compare }: Props) {
             </ul>
             <div className="mt-auto">
               {actions ? actions(plan) : (
-                <Link href={plan === "starter" ? "/register" : access}
+                <Link data-plan={plan} href={plan === "starter" ? "/register" : access}
                   className={buttonClass({ variant: plan === "pro" ? "primary" : "secondary", size: "full" })}>
                   {plan === "starter" ? common.createFreeAccount : `${common.requestAccess} · ${name}`}
                 </Link>
