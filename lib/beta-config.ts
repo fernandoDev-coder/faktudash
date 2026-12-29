@@ -1,7 +1,8 @@
 export const contactEmails = {
-  legal: getPublicContactEmail(process.env.NEXT_PUBLIC_LEGAL_CONTACT_EMAIL),
-  privacy: getPublicContactEmail(process.env.NEXT_PUBLIC_PRIVACY_CONTACT_EMAIL),
-  support: getPublicContactEmail(process.env.NEXT_PUBLIC_SUPPORT_CONTACT_EMAIL),
+  contact: getPublicContactEmail(process.env.NEXT_PUBLIC_GENERAL_CONTACT_EMAIL, "contacto"),
+  legal: getPublicContactEmail(process.env.NEXT_PUBLIC_LEGAL_CONTACT_EMAIL, "legal"),
+  privacy: getPublicContactEmail(process.env.NEXT_PUBLIC_PRIVACY_CONTACT_EMAIL, "privacidad"),
+  support: getPublicContactEmail(process.env.NEXT_PUBLIC_SUPPORT_CONTACT_EMAIL, "soporte"),
 } as const;
 
 export function contactHref(email: string, subject = "FaktuDash") {
@@ -26,7 +27,7 @@ export function getPaymentUnavailableMessage() {
   return "Los pagos todavia no estan disponibles durante la beta privada.";
 }
 
-function getPublicContactEmail(value: string | undefined) {
-  const email = value?.trim() ?? "";
-  return /^[^\s@?&#]+@[^\s@?&#]+\.[^\s@?&#]+$/.test(email) ? email : "";
+function getPublicContactEmail(value: string | undefined, role: string) {
+  const email = role + "@faktudash.com";
+  return value?.trim().toLowerCase() === email ? email : "";
 }

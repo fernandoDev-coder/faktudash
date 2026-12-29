@@ -1,4 +1,5 @@
 import { LegalOwner } from "@/components/legal-owner";
+import { legalRobots } from "@/lib/legal-indexing";
 import type { Metadata } from "next";
 import { EnglishLegalPage } from "@/components/english-legal-page";
 import { getLocale } from "@/lib/i18n";
@@ -6,6 +7,7 @@ import { LegalPage, LegalSection } from "@/components/legal-page";
 import { contactEmails, contactHref } from "@/lib/beta-config";
 
 export const metadata: Metadata = {
+  robots: legalRobots("/legal/aviso-legal"),
   title: "Aviso legal",
   description: "Información sobre el servicio FaktuDash y sus vías de contacto.",
   alternates: { canonical: "/legal/aviso-legal" },
@@ -26,10 +28,11 @@ export default async function LegalNoticePage() {
         <p>El acceso al servicio no transfiere los derechos sobre su marca, diseño o código. La reproducción y distribución quedan sujetas a la autorización de los titulares y a las excepciones legales.</p>
       </LegalSection>
       <LegalSection title="Documentación fiscal">
-        <p>Revisa los importes, impuestos y datos de cada documento antes de utilizarlo. FaktuDash es una herramienta de gestión y carece de funciones de asesoramiento fiscal.</p>
+        <p>Utiliza datos ficticios durante las pruebas. Los documentos de evaluación no deben emplearse para cumplir obligaciones fiscales. FaktuDash es una herramienta de gestión y carece de funciones de asesoramiento fiscal.</p>
       </LegalSection>
       <LegalSection title="Contacto">
-        <a href={contactHref(contactEmails.legal)}>{contactEmails.legal}</a>
+        <a href={contactHref(contactEmails.legal)}>{contactEmails.legal || "Contacto"}</a>
+        {contactEmails.contact && <p>Consultas generales · <a href={contactHref(contactEmails.contact)}>{contactEmails.contact}</a></p>}
       </LegalSection>
     </LegalPage>
   );

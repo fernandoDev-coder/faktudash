@@ -44,14 +44,24 @@ test("consent cannot enable private, unknown or authentication routes", () => {
 test("the public identity is hidden and GA stays off until legal approval and both role inboxes are present", () => {
   const values = {
     VERCEL_ENV: "production", APP_ENV: "production", LEGAL_PUBLICATION_APPROVED: "true",
-    LEGAL_OWNER_NAME: "Synthetic company", LEGAL_OWNER_TYPE: "Fixture", LEGAL_ADDRESS: "Test address",
-    LEGAL_TAX_ID: "Synthetic tax ID", NEXT_PUBLIC_LEGAL_CONTACT_EMAIL: "legal@faktudash.com",
+    LEGAL_OWNER_NAME: "EntidadSinteticaQA", LEGAL_NIF_REVIEW: "not_required", LEGAL_ADDRESS_REVIEW: "not_required",
+    NEXT_PUBLIC_LEGAL_CONTACT_EMAIL: "legal@faktudash.com",
     NEXT_PUBLIC_PRIVACY_CONTACT_EMAIL: "privacidad@faktudash.com",
   };
   const saved = process.env;
   try {
-    process.env = {...saved,...values};
-    assert.equal(approvedOwner()?.name, values.LEGAL_OWNER_NAME);
+    const legacy = { LEGAL_TAX_ID: "private-tax", LEGAL_ADDRESS: "private-address", LEGAL_REGISTRY: "private-register", LEGAL_OWNER_TYPE: "old-type" };
+    process.env = {...saved,...values,...legacy};
+    assert.deepEqual(approvedOwner(), { name: values.LEGAL_OWNER_NAME });
+    for (const key of ["LEGAL_NIF_REVIEW", "LEGAL_ADDRESS_REVIEW"]) {
+      for (const outcome of [undefined, "pending", "required", "true", "unknown"]) {
+        if (outcome === undefined) delete process.env[key];
+        else process.env[key] = outcome;
+        assert.equal(approvedOwner(), null, key);
+        assert.equal(measurementId(), null, key);
+      }
+      process.env[key] = values[key];
+    }
     for(const key of Object.keys(values)){
       process.env[key] = " ";
       assert.equal(approvedOwner(),null,key);

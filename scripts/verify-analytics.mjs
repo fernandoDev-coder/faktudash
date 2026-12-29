@@ -63,23 +63,29 @@ async function check(browser) {
   const finished = request=>{ pending.delete(request); lastActivity = Date.now(); };
   page.on("requestfinished",finished);
   page.on("requestfailed",finished);
-  page.on("pageerror", err => failures.push(err.name));
+  page.on("pageerror", err => failures.push([new URL(page.url()).pathname, err.name]));
   const dialog = page.locator("dialog.consent[open]");
   const frames = page.locator('iframe[title="Analytics"]');
   const views = () => events.filter(e => e[0] === "event" && e[1] === "page_view");
   const cookies = async () => (await ctx.cookies()).filter(c => c.name.startsWith("_ga"));
-  const go = async route => {
-    await page.goto(canonical + route);
+  // Wait for late Next prefetches before replacing a document. WebKit reports
+  // aborted first-party requests as page errors if a prefetch is interrupted.
+  const settle = async () => {
     await page.waitForLoadState("networkidle");
-    // WebKit can start the Next header prefetch after the first networkidle signal.
-    // Let these first-party requests finish before replacing the legal document.
-    if (route.startsWith("/legal/")) {
-      const started = Date.now();
-      while (pending.size || Date.now() - Math.max(started, lastActivity) < 1200) {
-        assert.ok(Date.now() - started < 15000, "Legal page requests did not settle");
-        await page.waitForTimeout(100);
-      }
+    const destination = new URL(page.url()).pathname;
+    if (browser.browserType().name() !== "webkit" && !destination.startsWith("/legal/")) return;
+    const started = Date.now();
+    while (pending.size || Date.now() - Math.max(started, lastActivity) < 1400) {
+      assert.ok(Date.now() - started < 20000, "First-party requests did not settle on " + destination);
+      await page.waitForTimeout(100);
     }
+  };
+  const go = async route => {
+    // Private documents can commit a streamed redirect before their load event.
+    const requiresLogin = ["/dashboard","/clients","/invoices","/settings/company","/admin/users"].includes(route);
+    await page.goto(canonical + route, {waitUntil: requiresLogin ? "commit" : "load"});
+    if (requiresLogin) await page.waitForURL(url => url.origin === canonical && url.pathname === "/login");
+    await settle();
   };
   const button = name => page.getByRole("button", {name, exact:true}).first();
   const settings = async () => {
@@ -96,10 +102,18 @@ async function check(browser) {
     assert.equal(await frames.count(),0);
   };
   try {
-    await go("/legal/aviso-legal");
-    assert.ok((await page.locator("main").innerText()).includes("EntidadSinteticaQA"));
-    await go("/legal/privacidad");
-    assert.ok((await page.locator("main").innerText()).includes("dos meses"));
+    for (const path of ["aviso-legal", "privacidad", "cookies", "terminos"]) {
+      await go("/legal/" + path);
+      const main = await page.locator("main").innerText();
+      assert.ok(main.includes("persona física"), path);
+      if (path === "aviso-legal" || path === "privacidad") assert.ok(main.includes("EntidadSinteticaQA"));
+      if (path === "privacidad") assert.ok(main.includes("dos meses"));
+      const html = await page.content();
+      for (const marker of [process.env.LEGAL_TAX_ID, process.env.LEGAL_ADDRESS, process.env.LEGAL_REGISTRY]) {
+        if (marker) assert.equal(html.includes(marker), false, "Private marker in " + path);
+      }
+      await quiet(0);
+    }
     await page.evaluate(saved=>{
       localStorage.setItem("faktudash-consent-v1", JSON.stringify(saved));
     },recordDecision(true));
@@ -145,6 +159,7 @@ async function check(browser) {
     await page.locator('main a[href="/pricing"]').first().click();
     await page.waitForURL(canonical+"/pricing");
     await waitForCount(2);
+    await settle();
     assert.equal(views()[1][2].page_location,canonical+"/pricing");
     await page.evaluate(value => history.pushState({}, "", "/pricing?name=" + value + "#section"), leak);
     await page.waitForTimeout(300);
@@ -155,7 +170,7 @@ async function check(browser) {
     await page.evaluate(()=>history.pushState({}, "", "/dashboard"));
     await frames.waitFor({state:"detached"});
     await quiet(1);
-    for(const path of ["/dashboard","/admin","/clients","/invoices","/settings/company","/login","/legal/cookies"]) {
+    for(const path of ["/dashboard","/admin","/admin/users","/clients","/invoices","/settings/company","/login","/legal/cookies"]) {
       await go(path);
       await quiet(1);
     }
@@ -195,6 +210,7 @@ async function check(browser) {
     await dialog.waitFor();
     await quiet(3 + offset);
     await page.goto(preview+"/");
+    await settle();
     await page.evaluate(([key,decision])=>localStorage.setItem(key,JSON.stringify(decision)),[consentKey,recordDecision(true)]);
     await page.reload({waitUntil:"networkidle"});
     await quiet(3 + offset);

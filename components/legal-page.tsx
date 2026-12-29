@@ -1,3 +1,4 @@
+import { approvedOwner } from "@/lib/analytics-config";
 import { PublicHeader } from "./public-header";
 import { LegalFooter } from "@/components/legal-footer";
 import { getLocale } from "@/lib/i18n";
@@ -21,6 +22,8 @@ export async function LegalPage({
           <p className="eyeline">Legal</p>
           <h1 className="section-title mt-3">{title}</h1>
           <p className="mt-2 text-sm text-zinc-500">{es ? "Última actualización" : "Last updated"} · {updatedAt}</p>
+          {!approvedOwner() && <p className="mt-5">{es ? "Borrador en revisión. La identificación del titular y los canales de contacto requieren validación. La analítica está desactivada." :
+            "Draft under review. The operator’s identity and contact channels need verification. Analytics is disabled."}</p>}
           <div className="mt-8 space-y-8 leading-7 text-zinc-700 [&_a]:underline">{children}</div>
         </article>
       </main>
