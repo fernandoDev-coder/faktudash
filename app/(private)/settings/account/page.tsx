@@ -1,3 +1,4 @@
+import { MIN_PASSWORD_LENGTH } from "@/lib/password";
 import Link from "next/link";
 import {
   changePasswordAction,
@@ -167,7 +168,7 @@ function PasswordInput({
       <input
         name={name}
         type="password"
-        minLength={autoComplete === "new-password" ? 10 : undefined}
+        minLength={autoComplete === "new-password" ? MIN_PASSWORD_LENGTH : undefined}
         autoComplete={autoComplete}
         required
         className="mt-1 min-h-11 w-full rounded-md border border-zinc-300 px-3 text-sm focus:border-slate-900"
