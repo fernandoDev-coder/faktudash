@@ -21,7 +21,7 @@ const englishStatusLabels: Record<ExpenseDocumentStatus, string> = {
 export default async function ExpensesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ message?: string; year?: string; quarter?: string }>;
+  searchParams: Promise<{ message?: string; year?: string; quarter?: string; page?: string }>;
 }) {
   const user = await requireUser();
   const params = await searchParams;
@@ -39,15 +39,21 @@ export default async function ExpensesPage({
     .select("*")
     .eq("owner_id", user.id)
     .order("issue_date", { ascending: false })
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false });
 
   if (range) {
     query = query.gte("issue_date", range.start).lt("issue_date", range.end);
   }
 
-  const { data } = await query;
-  const expenses = (data ?? []) as ExpenseDocument[];
-  const signedUrls = await signedUrlsByPath(supabase, expenses);
+  const pageSize = 25;
+  const page = /^\d{1,6}$/.test(params.page ?? "") ? Math.max(1, Number(params.page)) : 1;
+  const start = (page - 1) * pageSize;
+  const { data, error } = await query.range(start, start + pageSize);
+  const expenses = (data ?? []).slice(0, pageSize) as ExpenseDocument[];
+  const pageHref = (n: number) => "/expenses?" + new URLSearchParams({
+    year: String(selectedYear), quarter: String(selectedQuarter ?? ""), page: String(n),
+  });
 
   return (
     <div className="space-y-6">
@@ -138,7 +144,7 @@ export default async function ExpensesPage({
                     <ExpenseRow
                       key={expense.id}
                       expense={expense}
-                      fileUrl={signedUrls.get(expense.file_url)}
+                      fileUrl={"/expenses/" + expense.id + "/download"}
                       labels={labels}
                       locale={locale}
                       statusLabels={expenseStatusLabels}
@@ -153,7 +159,7 @@ export default async function ExpensesPage({
                 <ExpenseCard
                   key={expense.id}
                   expense={expense}
-                  fileUrl={signedUrls.get(expense.file_url)}
+                  fileUrl={"/expenses/" + expense.id + "/download"}
                   labels={labels}
                   locale={locale}
                   statusLabels={expenseStatusLabels}
@@ -161,8 +167,12 @@ export default async function ExpensesPage({
               ))}
             </div>
 
-            {!expenses.length ? <p className="px-5 py-8 text-center text-sm text-zinc-600">{labels.empty}</p> : null}
+            {error ? <p role="alert" className="p-5">{locale === "es" ? "No se pudieron cargar los gastos." : "Could not load expenses."}</p> : !expenses.length ? <p className="px-5 py-8 text-center text-sm text-zinc-600">{labels.empty}</p> : null}
           </div>
+          <nav className="flex flex-wrap gap-3" aria-label={labels.title}>
+            {page > 1 && <a className={buttonClass({ variant: "secondary" })} href={pageHref(page - 1)}>{locale === "es" ? "Anterior" : "Previous"}</a>}
+            {(data?.length ?? 0) > pageSize && <a className={buttonClass({ variant: "secondary" })} href={pageHref(page + 1)}>{locale === "es" ? "Siguiente" : "Next"}</a>}
+          </nav>
         </section>
       </section>
     </div>
@@ -267,21 +277,6 @@ function Info({ label, value }: { label: string; value: string }) {
       <dd className="text-right font-medium text-zinc-900">{value}</dd>
     </div>
   );
-}
-
-async function signedUrlsByPath(supabase: Awaited<ReturnType<typeof createClient>>, expenses: ExpenseDocument[]) {
-  const result = new Map<string, string>();
-
-  await Promise.all(
-    expenses.map(async (expense) => {
-      const { data } = await supabase.storage.from("expense-documents").createSignedUrl(expense.file_url, 60 * 10);
-      if (data?.signedUrl) {
-        result.set(expense.file_url, data.signedUrl);
-      }
-    }),
-  );
-
-  return result;
 }
 
 function parseYear(value?: string) {

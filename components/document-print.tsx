@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { buttonClass } from "@/components/button-styles";
+import { companyLogoSource } from "@/lib/account-files";
 import { InvoiceLogo } from "@/components/invoice-logo";
 import { PrintButton } from "@/components/print-button";
 import { formatLongDate, money } from "@/lib/format";
@@ -64,7 +65,7 @@ export function DocumentPrint({
       <article className="print-page mx-auto min-h-[297mm] max-w-[210mm] bg-app-surface p-10 text-zinc-950 ring-1 ring-zinc-200 print:p-0 print:shadow-none print:ring-0">
         <header className="flex items-start justify-between gap-10 border-t-4 border-app-accent pt-6 pb-8">
           <div className="min-w-0 flex-1">
-            <InvoiceLogo src={showCompanyLogo ? company?.logo_url : null} />
+            <InvoiceLogo src={showCompanyLogo && company ? companyLogoSource(company.owner_id, company.logo_url) : null} />
             <h1 className="text-2xl font-semibold">{company?.fiscal_name ?? labels.configureCompany}</h1>
             <div className="mt-3 space-y-1 text-sm text-zinc-700">
               <p>{company?.tax_id}</p>

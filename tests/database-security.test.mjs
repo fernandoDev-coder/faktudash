@@ -48,6 +48,31 @@ test("security migrations execute against PostgreSQL and enforce access/atomicit
       await db.exec("select set_config('request.jwt.claims','{}',false)");
     }
 
+    await t.test("logo migration requires private storage before enabling the owner policy", async () => {
+      const sql = readFileSync(new URL("../supabase/migrations/20261229150000_private_company_logos.sql", import.meta.url), "utf8");
+      await db.exec("begin; update storage.buckets set public=true where id='company-logos'");
+      try { await assert.rejects(db.exec(sql), /Set company-logos to private/); }
+      finally { await db.exec("rollback"); }
+      await db.exec(sql);
+    });
+
+    await t.test("expense records and Storage paths remain private to the same owner", async () => {
+      const file = a + "/" + randomUUID() + ".pdf";
+      await actor(a, "aal2");
+      await db.query("insert into storage.objects(bucket_id,name) values('expense-documents',$1)", [file]);
+      const row = await db.query("insert into public.expense_documents(owner_id,supplier_name,issue_date,file_url) values ($1,'Fixture',current_date,$2) returning id", [a,file]);
+      const lookup = () => db.query("select id from public.expense_documents where id=$1", [row.rows[0].id]);
+      assert.equal((await lookup()).rows.length, 1);
+      await actor(b, "aal2");
+      assert.deepEqual((await lookup()).rows, []);
+      assert.deepEqual((await db.query("select name from storage.objects where name=$1", [file])).rows, []);
+      assert.deepEqual((await db.query("delete from storage.objects where name=$1 returning name", [file])).rows, []);
+      await assert.rejects(db.query("insert into storage.objects(bucket_id,name) values('expense-documents',$1)", [file]), /row-level security/);
+      await actor(a, "aal2");
+      assert.equal((await db.query("select name from storage.objects where name=$1", [file])).rows.length, 1);
+      await owner();
+    });
+
     await t.test("shared contact limits reject duplicate submissions and expire", async () => {
       const key = "c".repeat(64);
       const consume = async () => (await db.query("select public.consume_rate_limit($1,1,300) as result", [key])).rows[0].result.allowed;
@@ -210,6 +235,12 @@ test("security migrations execute against PostgreSQL and enforce access/atomicit
       await assert.rejects(db.exec(company), /logo requires/);
       await changePlan("pro");
       await db.exec(logo);
+      assert.equal((await db.query("select name from storage.objects where bucket_id='company-logos'")).rows.length, 1);
+      await actor(a, "aal2");
+      assert.deepEqual((await db.query("select name from storage.objects where bucket_id='company-logos'")).rows, []);
+      await owner();
+      assert.equal((await db.query("select public from storage.buckets where id='company-logos'")).rows[0].public, false);
+      await actor(b);
       await db.exec(company);
       const clients = (n) => db.query("insert into public.communities(owner_id,name) select auth.uid(),'Extra '||i from generate_series(1,$1::int) i", [n]);
       const docs = (n) => db.query(`insert into public.invoices(owner_id,community_id,invoice_number,invoice_date,month,year,subject)
@@ -285,6 +316,7 @@ test("security migrations execute against PostgreSQL and enforce access/atomicit
       const inventory = `select
         (select count(*)::int from auth.users) as identities,
         (select count(*)::int from public.invoices) as invoices,
+        (select count(*)::int from public.expense_documents) as expenses,
         (select count(*)::int from public.communities) as clients,
         (select count(*)::int from public.fiscal_records) as fiscal,
         (select count(*)::int from storage.objects) as objects,

@@ -434,7 +434,7 @@ const es = {
       year: "Año",
       quarter: "Trimestre",
       allQuarters: "Todos",
-      viewFile: "Ver archivo",
+      viewFile: "Descargar archivo",
       empty: "No hay facturas recibidas con estos filtros.",
     },
     monthly: {
@@ -503,7 +503,7 @@ const es = {
       updatePassword: "Actualizar contrasena",
       dangerTitle: "Danger zone",
       deleteDescription:
-        "Borrar la cuenta elimina tu usuario y los datos asociados: perfil, empresa, clientes, facturas, presupuestos, lineas de documentos, suscripciones internas y logo subido. La base de datos usa borrado en cascada para que no queden registros colgando. No se puede deshacer.",
+        "Antes de continuar, guarda los documentos que debas conservar. Confirma tu correo y contraseña. El cierre elimina tu acceso, perfil, clientes, documentos, justificantes de gastos y logotipos. No se puede deshacer. Si necesitas ayuda con una suscripción, contacta con soporte.",
       adminDeleteBlocked: "Las cuentas administradoras no se pueden borrar desde la aplicacion.",
       confirmEmail: "Escribe tu email para confirmar",
       deleteAccount: "Borrar mi cuenta definitivamente",
@@ -526,7 +526,7 @@ const es = {
       iban: "IBAN",
       logoUrl: "URL del logo",
       uploadLogo: "Subir logo desde el ordenador",
-      fileHelp: "PNG, JPG o WebP. Máximo 2 MB.",
+      fileHelp: "PNG, JPG o WebP. Máximo 2 MB. Sube el archivo para evitar peticiones a servidores externos.",
       proLogoTitle: "Logo en documentos incluido en Pro",
       proLogoDescription:
         "En el plan Gratis puedes guardar los datos de empresa, pero el logo no se mostrará en facturas ni presupuestos.",
@@ -541,7 +541,7 @@ const es = {
       postalMultiple: "Esta localidad puede tener varios códigos postales. Elige uno o escribe el correcto.",
       postalApply: "Usar",
       ibanTitle: "Introduce un IBAN válido.",
-      logoTitle: "Pega la URL directa de la imagen. Si usas Bing, la app intentará extraer mediaurl o cdnurl.",
+      logoTitle: "Usa una URL HTTPS de una imagen autorizada. El proveedor externo recibirá la solicitud.",
     },
     print: {
       configureCompany: "Configura los datos de tu empresa",
@@ -1004,7 +1004,7 @@ const en = {
       year: "Year",
       quarter: "Quarter",
       allQuarters: "All",
-      viewFile: "View file",
+      viewFile: "Download file",
       empty: "No received invoices match these filters.",
     },
     monthly: {
@@ -1073,7 +1073,7 @@ const en = {
       updatePassword: "Update password",
       dangerTitle: "Danger zone",
       deleteDescription:
-        "Deleting your account removes your user and associated data: profile, company, clients, invoices, quotes, document lines, internal subscriptions and uploaded logo. The database uses cascade deletion so no related records are left behind. This cannot be undone.",
+        "Save any documents you need to keep before continuing. Confirm your email and current password. Closing your account removes access, profile, clients, documents, expense attachments and logos. This cannot be undone. Contact support if you need help with a subscription.",
       adminDeleteBlocked: "Administrator accounts cannot be deleted from the app.",
       confirmEmail: "Type your email to confirm",
       deleteAccount: "Delete my account permanently",
@@ -1096,7 +1096,7 @@ const en = {
       iban: "IBAN",
       logoUrl: "Logo URL",
       uploadLogo: "Upload logo from this computer",
-      fileHelp: "PNG, JPG or WebP. Maximum 2 MB.",
+      fileHelp: "PNG, JPG or WebP. Maximum 2 MB. Upload the file to avoid external image requests.",
       proLogoTitle: "Logo on documents is included in Pro",
       proLogoDescription:
         "On the Free plan you can save company details, but the logo will not be shown on invoices or quotes.",
@@ -1111,7 +1111,7 @@ const en = {
       postalMultiple: "This city can have several postcodes. Choose one or type the right one.",
       postalApply: "Use",
       ibanTitle: "Enter a valid IBAN.",
-      logoTitle: "Paste the direct image URL. If you use Bing, the app will try to extract mediaurl or cdnurl.",
+      logoTitle: "Use an HTTPS URL for a licensed image. The external host will receive the request.",
     },
     print: {
       configureCompany: "Set up your company details",

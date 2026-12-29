@@ -176,7 +176,7 @@ test("company logo URLs are normalized and protocol-validated before storing", (
   const companyAction = readProjectFile("app/actions/company.ts");
 
   assert.match(validators, /export function cleanLogoUrl/);
-  assert.match(validators, /\["http:", "https:"\]\.includes\(parsed\.protocol\)/);
+  assert.match(validators, /parsed\.protocol !== "https:" \|\| parsed\.username \|\| parsed\.password/);
   assert.match(validators, /"mediaurl", "imgurl", "cdnurl"/);
   assert.match(companyAction, /cleanLogoUrl\(nullableText\(formData\.get\("logo_url"\)\)\)/);
   assert.match(companyAction, /if \(limits\.companyLogo\) {\s+fields\.push\(\["logo_url", logoUrl\]\)/);
@@ -196,7 +196,9 @@ test("company logo uploads are size-limited and stored in a user-scoped bucket",
   assert.match(companyAction, /"image\/webp": "webp"/);
   assert.match(companyAction, /randomUUID\(\)/);
   assert.doesNotMatch(companyAction, /storage\.remove\(/);
-  assert.match(companyAction, /storage\.upload\(objectPath, Buffer\.from\(await value\.arrayBuffer\(\)\)/);
+  assert.match(companyAction, /decodeImage\(value, MAX_LOGO_BYTES, true\)/);
+  assert.match(companyAction, /storage\.upload\(objectPath, clean,/);
+  assert.doesNotMatch(companyAction, /storage\.upload\(objectPath, Buffer\.from\(await value\.arrayBuffer/);
   assert.match(companyAction, /upsert: false/);
   assert.match(settingsPage, /encType="multipart\/form-data"/);
   assert.match(settingsPage, /name="logo_file"/);

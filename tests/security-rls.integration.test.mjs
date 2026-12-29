@@ -191,6 +191,8 @@ integrationTest("company logo storage blocks cross-user writes and deletes", asy
     assert.ifError(downloadError);
     assert.deepEqual(Buffer.from(await downloaded.arrayBuffer()), pngBytes);
 
+    const otherRead = await userB.storage.from("company-logos").download(objectPath);
+    assert.ok(otherRead.error && !otherRead.data);
     const { error: crossUploadError } = await userB.storage
       .from("company-logos")
       .upload(`${ownerA}/${randomUUID()}.png`, pngBytes, {

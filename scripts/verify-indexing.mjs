@@ -99,6 +99,10 @@ try {
     assert.ok(/name="robots" content="noindex/.test(html), path);
     assert.ok(/(?:NEXT_REDIRECT;replace;|url=)\/login/.test(html), path);
   }
+  for (const path of ["/settings/company/logo", "/expenses/00000000-0000-4000-8000-000000000001/download"]) {
+    const response = await read(path, 307);
+    assert.equal(new URL(response.headers.get("location"), origin).pathname, "/login");
+  }
   console.log("Indexing checks passed", publicBuild ? "(production-like build on loopback)" : "(non-public build)");
 } finally {
   server.closeAllConnections();

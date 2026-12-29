@@ -1,4 +1,5 @@
 import { saveCompanySettingsAction } from "@/app/actions/company";
+import { companyLogoKey, companyLogoSource } from "@/lib/account-files";
 import { FormButton } from "@/components/form-button";
 import { Message } from "@/components/message";
 import { PostalCodeFields } from "@/components/postal-code-fields";
@@ -25,6 +26,8 @@ export default async function CompanySettingsPage({
     .eq("owner_id", user.id)
     .maybeSingle();
 
+  const logo = companyLogoSource(user.id, company?.logo_url);
+  const storedLogo = companyLogoKey(user.id, company?.logo_url);
   return (
     <div className="space-y-6">
       <div>
@@ -98,7 +101,7 @@ export default async function CompanySettingsPage({
                   label={t.pages.company.logoUrl}
                   name="logo_url"
                   type="url"
-                  defaultValue={company?.logo_url}
+                  defaultValue={storedLogo ? "" : logo ?? ""}
                   placeholder="https://tudominio.com/logo.png"
                   title={t.pages.company.logoTitle}
                   className="md:col-span-2"
@@ -113,6 +116,10 @@ export default async function CompanySettingsPage({
                   />
                   <span className="mt-1 block text-xs text-zinc-500">{t.pages.company.fileHelp}</span>
                 </label>
+                {storedLogo && <label className="flex items-center gap-2 md:col-span-2">
+                  <input type="checkbox" name="retain_logo" defaultChecked />
+                  {locale === "es" ? "Conservar el logotipo actual si no lo sustituyo" : "Keep the current logo unless replaced"}
+                </label>}
               </>
             ) : (
               <div className="rounded-md border border-blue-200 bg-blue-50 p-4 text-sm text-blue-950 md:col-span-2">
@@ -120,12 +127,12 @@ export default async function CompanySettingsPage({
                 <p className="mt-1 leading-6">{t.pages.company.proLogoDescription}</p>
               </div>
             )}
-            {limits.companyLogo && company?.logo_url ? (
+            {limits.companyLogo && logo ? (
               <div className="md:col-span-2">
                 <span className="text-sm font-medium text-zinc-800">{t.pages.company.currentLogo}</span>
                 <div className="mt-2 flex h-24 w-48 items-center rounded-md border border-zinc-200 bg-zinc-50 p-3">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={company.logo_url} alt={t.pages.company.currentLogoAlt} className="max-h-full max-w-full object-contain object-left" />
+                  <img referrerPolicy="no-referrer" src={logo} alt={t.pages.company.currentLogoAlt} className="max-h-full max-w-full object-contain object-left" />
                 </div>
               </div>
             ) : null}

@@ -7,6 +7,7 @@ export function InvoiceLogo({ src, reserveSpace = false }: { src?: string | null
     // Plain img keeps this compatible with external company logos.
     // eslint-disable-next-line @next/next/no-img-element
     <img
+      referrerPolicy="no-referrer"
       src={src}
       alt="Logo de empresa"
       width={224}

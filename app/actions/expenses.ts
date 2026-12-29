@@ -1,5 +1,6 @@
 "use server";
 
+import { validateReceipt } from "@/lib/validated-upload";
 import { enforceActionLimit } from "@/lib/rate-limit";
 
 import { revalidatePath } from "next/cache";
@@ -43,6 +44,9 @@ export async function createExpenseDocumentAction(formData: FormData) {
     redirect(`/expenses?message=${encodeURIComponent("El archivo no puede superar 5 MB.")}`);
   }
 
+  if (!await validateReceipt(file, maxExpenseFileBytes)) {
+    redirect("/expenses?message=" + encodeURIComponent("Revisa el formato y el contenido del PDF, JPG o PNG."));
+  }
   const extension = extensionForFile(file);
   const filePath = `${user.id}/${crypto.randomUUID()}.${extension}`;
   const { error: uploadError } = await supabase.storage.from("expense-documents").upload(filePath, file, {

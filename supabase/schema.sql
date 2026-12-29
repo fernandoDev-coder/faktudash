@@ -244,7 +244,7 @@ insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_typ
 values (
   'company-logos',
   'company-logos',
-  true,
+  false,
   2097152,
   array['image/png', 'image/jpeg', 'image/webp']
 )
@@ -674,10 +674,11 @@ on public.company_settings for delete
 using (auth.uid() = owner_id);
 
 drop policy if exists "company_logos_public_read" on storage.objects;
-create policy "company_logos_public_read"
+drop policy if exists "company_logos_select_own" on storage.objects;
+create policy "company_logos_select_own"
 on storage.objects for select
-to anon, authenticated
-using (bucket_id = 'company-logos');
+to authenticated
+using (bucket_id = 'company-logos' and (storage.foldername(name))[1] = (select auth.uid())::text);
 
 drop policy if exists "company_logos_insert_own" on storage.objects;
 create policy "company_logos_insert_own"
