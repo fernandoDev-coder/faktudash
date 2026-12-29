@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getLocale } from "@/lib/i18n";
-import { contactEmails, contactHref } from "@/lib/beta-config";
+import { contactEmails } from "@/lib/beta-config";
 import { verifyMfaAction, removeMfaAction } from "@/app/actions/mfa";
 import { logoutAction } from "@/app/actions/auth";
 import { MfaEnrollment } from "@/components/mfa-enrollment";
@@ -49,7 +49,7 @@ export default async function MfaPage({ searchParams }: { searchParams: Promise<
         </form>
       </details> : null}
     </section>)}
-    <p className="text-sm">{es ? "Si has perdido el dispositivo, contacta con soporte. La recuperación requiere comprobar tu identidad. El correo de alta no sustituye este factor." : "If you lost your device, contact support. Recovery requires an identity check. Your signup email does not replace this factor."} <a className="underline" href={contactHref(contactEmails.support, "Recuperación MFA FaktuDash")}>{contactEmails.support || (es ? "Contacto" : "Contact")}</a></p>
+    <p className="text-sm">{es ? "Si has perdido el dispositivo, contacta con soporte. La recuperación requiere comprobar tu identidad. El correo de alta no sustituye este factor." : "If you lost your device, contact support. Recovery requires an identity check. Your signup email does not replace this factor."} <a className="underline" href={contactEmails.support ? "mailto:" + contactEmails.support : "/contact?reason=support"}>{contactEmails.support || (es ? "Contacto" : "Contact")}</a></p>
     {assurance?.currentLevel === "aal2" || !verified.length ? <Link className="block underline" href="/dashboard">{es ? "Volver al panel" : "Back to dashboard"}</Link> : null}
     <form action={logoutAction}><FormButton variant="secondary" pendingText={es ? "Cerrando sesión…" : "Signing out…"}>{es ? "Cerrar sesión" : "Sign out"}</FormButton></form>
   </main>;

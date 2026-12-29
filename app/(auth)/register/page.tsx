@@ -1,5 +1,7 @@
+import { betaAccessHref, isBetaMode } from "@/lib/beta-config";
+import { redirect } from "next/navigation";
 import Link from "next/link";
-import { registerAction } from "@/app/actions/auth";
+import { RegisterForm } from "@/components/register-form";
 import { BrandLogo } from "@/components/brand-logo";
 import { FormButton } from "@/components/form-button";
 import { LanguageSwitcher } from "@/components/language-switcher";
@@ -12,9 +14,10 @@ import { getDictionary, getLocale } from "@/lib/i18n";
 export default async function RegisterPage({
   searchParams,
 }: {
-  searchParams: Promise<{ message?: string; email?: string }>;
+  searchParams: Promise<{ message?: string }>;
 }) {
-  const { message, email } = await searchParams;
+  if (isBetaMode()) redirect(betaAccessHref);
+  const { message } = await searchParams;
   const locale = await getLocale();
   const t = getDictionary(locale);
   const languageLabels = { language: t.common.language, es: t.common.spanish, en: t.common.english };
@@ -30,18 +33,7 @@ export default async function RegisterPage({
           <h1 className="text-2xl font-semibold text-zinc-950">{t.auth.registerTitle}</h1>
           <p className="mt-2 text-sm text-zinc-600">{t.auth.registerDescription}</p>
           <Message text={message} />
-          <form action={registerAction} autoComplete="on" className="mt-6 space-y-4">
-            <label className="block">
-              <span className="text-sm font-medium text-zinc-800">{t.auth.email}</span>
-              <input
-                name="email"
-                type="email"
-                autoComplete="email"
-                required
-                defaultValue={email}
-                className="field-control"
-              />
-            </label>
+          <RegisterForm emailLabel={t.auth.email} locale={locale}>
             <div className="space-y-2">
               <PasswordField
                 label={t.auth.password}
@@ -69,7 +61,7 @@ export default async function RegisterPage({
             />
             <RememberSessionField title={t.auth.rememberTitle} description={t.auth.rememberDescription} />
             <FormButton className="w-full">{t.common.register}</FormButton>
-          </form>
+          </RegisterForm>
           <p className="mt-5 text-center text-sm text-zinc-600">
             {t.auth.alreadyAccount}{" "}
             <Link href="/login" className="font-medium text-slate-900 hover:underline">

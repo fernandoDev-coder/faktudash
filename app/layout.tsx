@@ -4,6 +4,8 @@ import { ExperienceTools } from "@/components/experience-tools";
 import { TextareaAutosize } from "@/components/textarea-autosize";
 import { getDictionary, getLocale } from "@/lib/i18n";
 import { getSiteUrl } from "@/lib/site-url";
+import { Consent } from "@/components/consent";
+import { measurementId, production } from "@/lib/seo";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -15,51 +17,9 @@ export const metadata: Metadata = {
   description:
     "Gestiona clientes, facturas, presupuestos y facturación mensual recurrente desde un único panel para autónomos y pequeños negocios.",
   applicationName: "FaktuDash",
-  keywords: [
-    "facturación mensual",
-    "programa de facturación",
-    "facturas para autónomos",
-    "presupuestos online",
-    "gestion de clientes",
-    "FaktuDash",
-  ],
-  alternates: {
-    canonical: "/",
-  },
-  robots: {
-    index: true,
-    follow: true,
-  },
-  icons: {
-    icon: [
-      { url: "/icon.svg", type: "image/svg+xml" },
-    ],
-    apple: "/icon.svg",
-  },
-  openGraph: {
-    title: "FaktuDash | Facturación mensual para autónomos",
-    description:
-      "Crea facturas, presupuestos y facturación mensual recurrente desde un único panel.",
-    url: "https://www.faktudash.com",
-    siteName: "FaktuDash",
-    images: [
-      {
-        url: "/opengraph-image",
-        width: 1200,
-        height: 630,
-        alt: "FaktuDash",
-      },
-    ],
-    locale: "es_ES",
-    type: "website",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "FaktuDash | Facturación mensual para autónomos",
-    description:
-      "Crea facturas, presupuestos y facturación mensual recurrente desde un único panel.",
-    images: ["/opengraph-image"],
-  },
+  robots: { index: false, follow: false },
+  verification: production ? { google: process.env.GOOGLE_SITE_VERIFICATION } : undefined,
+  icons: { icon: "/icon.svg", apple: "/icon.svg" },
 };
 
 export default async function RootLayout({
@@ -83,6 +43,7 @@ export default async function RootLayout({
       <body className="min-h-full flex flex-col">
         <a href="#main-content" className="skip-link print:hidden">{locale === "es" ? "Saltar al contenido" : "Skip to content"}</a>
         {children}
+        <Consent es={locale === "es"} id={measurementId()} />
         <TextareaAutosize />
         <ExperienceTools
           labels={{

@@ -7,7 +7,7 @@ export function getPublicShareUrl(path = "/") {
 export function getSiteUrl() {
   const configuredUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
 
-  if (configuredUrl && configuredUrl.includes("localhost")) {
+  if (process.env.NODE_ENV !== "production" && configuredUrl && configuredUrl.includes("localhost")) {
     return new URL(configuredUrl);
   }
 

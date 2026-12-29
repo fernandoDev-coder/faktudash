@@ -1,5 +1,6 @@
 "use server";
 
+import { betaAccessHref, isBetaMode } from "@/lib/beta-config";
 import { enforceActionLimit } from "@/lib/rate-limit";
 import { hasMfaAccess } from "@/lib/supabase/mfa";
 
@@ -10,20 +11,8 @@ import { syncCurrentUserAccess } from "@/lib/profiles";
 import { validatePassword } from "@/lib/password";
 import { getSiteUrl } from "@/lib/site-url";
 
-function authRedirect(path: string, message: string, params?: Record<string, string | null | undefined>): never {
-  const searchParams = new URLSearchParams({ message });
-
-  for (const [key, value] of Object.entries(params ?? {})) {
-    if (value) {
-      searchParams.set(key, value);
-    }
-  }
-
-  redirect(`${path}?${searchParams.toString()}`);
-}
-
-function registerRedirect(message: string, email: string): never {
-  authRedirect("/register", message, { email });
+function authRedirect(path: string, message: string): never {
+  redirect(path + "?" + new URLSearchParams({ message }));
 }
 
 function translateAuthError(message: string) {
@@ -57,6 +46,11 @@ async function getPasswordRecoveryRedirectTo() {
 }
 
 async function getBaseUrl() {
+  if (process.env.VERCEL_ENV === "preview") {
+    const host = process.env.VERCEL_URL;
+    if (!host || !/^[a-z0-9-]+\.vercel\.app$/.test(host)) throw new Error("Missing isolated preview origin");
+    return "https://" + host;
+  }
   const configuredSiteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? process.env.SITE_URL;
   if (configuredSiteUrl) {
     return configuredSiteUrl.replace(/\/$/, "");
@@ -120,6 +114,7 @@ export async function loginAction(formData: FormData) {
 }
 
 export async function registerAction(formData: FormData) {
+  if (isBetaMode()) redirect(betaAccessHref);
   await enforceActionLimit("register", undefined, "/register");
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
@@ -127,16 +122,16 @@ export async function registerAction(formData: FormData) {
   const remember = formData.get("remember") === "on";
 
   if (!email) {
-    registerRedirect("Introduce un email válido.", email);
+    return { error: "Introduce un email válido.", completed: false };
   }
 
   const passwordError = validatePassword(password);
   if (passwordError) {
-    registerRedirect(passwordError, email);
+    return { error: passwordError, completed: false };
   }
 
   if (password !== passwordConfirm) {
-    registerRedirect("Las contraseñas no coinciden.", email);
+    return { error: "Las contraseñas no coinciden.", completed: false };
   }
 
   const supabase = await createClient({ persistSession: remember });
@@ -149,12 +144,12 @@ export async function registerAction(formData: FormData) {
   });
 
   if (error) {
-    registerRedirect(translateAuthError(error.message), email);
+    return { error: translateAuthError(error.message), completed: false };
   }
 
   if (data.user && data.session) {
     await syncCurrentUserAccess(data.user, supabase);
-    redirect("/welcome");
+    return { error: "", completed: true };
   }
 
   authRedirect(
@@ -201,13 +196,12 @@ export async function requestPasswordResetAction(formData: FormData) {
   });
 
   if (error) {
-    authRedirect("/forgot-password", translateAuthError(error.message), { email });
+    authRedirect("/forgot-password", translateAuthError(error.message));
   }
 
   authRedirect(
     "/forgot-password",
     "Si existe una cuenta con ese email, te enviaremos un enlace para crear una nueva contraseña.",
-    { email },
   );
 }
 

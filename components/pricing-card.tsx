@@ -44,13 +44,17 @@ export function PlanComparison({ locale, access, actions, compare }: Props) {
             <p className="mt-2 text-sm">{copy[plan]}</p>
             <ul className="my-5 space-y-2 text-sm">
               <li>{limits.clients === null ? copy.unlimited : `${limits.clients} ${copy.clients} · ${limits.documentsPerMonth} ${copy.perMonthDocs}`}</li>
-              {copy.features[plan].map((item) => <li key={item}>{item}</li>)}
+              <li>{copy.basic}</li>
+              <li className={limits.companyLogo ? undefined : "excluded"}>{limits.companyLogo ? copy.logo : copy.noLogo}</li>
+              {limits.duplicateDocuments && <li>{copy.duplicate}</li>}
+              {limits.csvExport && <li>{copy.csv}</li>}
+              {limits.monthlyBulkInvoices && <li>{copy.monthly}</li>}
             </ul>
             <div className="mt-auto">
               {actions ? actions(plan) : (
-                <Link href={plan === "starter" ? "/register" : access}
+                <Link href={access + "&plan=" + plan} data-plan={plan}
                   className={buttonClass({ variant: plan === "pro" ? "primary" : "secondary", size: "full" })}>
-                  {plan === "starter" ? common.createFreeAccount : `${common.requestAccess} · ${name}`}
+                  {`${common.requestAccess} · ${name}`}
                 </Link>
               )}
             </div>

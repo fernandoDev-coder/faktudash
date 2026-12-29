@@ -1,15 +1,11 @@
-import type { Metadata } from "next";
+import { publicMetadata } from "@/lib/seo";
 import { PublicHeader } from "@/components/public-header";
 import { LegalFooter } from "@/components/legal-footer";
 import { PlanComparison } from "@/components/pricing-card";
 import { betaAccessHref } from "@/lib/beta-config";
 import { getDictionary, getLocale } from "@/lib/i18n";
 
-export const metadata: Metadata = {
-  title: "Planes y precios",
-  description: "Compara Gratis, Pro y Premium por clientes, documentos y facturación mensual.",
-  alternates: { canonical: "/pricing" },
-};
+export const generateMetadata = () => publicMetadata("/pricing");
 
 export default async function PricingPage() {
   const locale = await getLocale();

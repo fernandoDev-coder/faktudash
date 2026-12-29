@@ -162,7 +162,7 @@ export function getRemainingDocumentMessage(plan: PlanSource, documentsThisMonth
   }
 
   if (remaining <= 0) {
-    return `Has alcanzado el límite mensual de documentos de tu plan ${planName}. Actualiza tu plan para seguir creando documentos.`;
+    return `Has alcanzado el límite mensual de documentos de tu plan ${planName}. Consulta con soporte si necesitas ampliar el límite.`;
   }
 
   return `Te quedan ${remaining} documentos disponibles este mes en tu plan ${planName}.`;
@@ -244,7 +244,7 @@ export async function assertCanCreateDocuments(supabase: SupabaseClient, ownerId
 export async function assertCanUseMonthlyBulkInvoices(supabase: SupabaseClient, ownerId: string) {
   const profile = await getProfileForLimits(supabase, ownerId);
 
-  if (!isPremium(profile)) {
+  if (!getPlanLimits(profile).monthlyBulkInvoices) {
     return "La facturación mensual en lote está incluida en el plan Premium.";
   }
 

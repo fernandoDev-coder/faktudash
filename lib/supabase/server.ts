@@ -45,6 +45,10 @@ export async function createClient(options: CreateClientOptions = {}) {
 
 let adminClient: ReturnType<typeof createSupabaseClient<Database>> | null = null;
 
+export function hasAdminConfiguration() {
+  return canUseAuthEnvironment() && Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
+}
+
 export function createAdminClient() {
   if (!canUseAuthEnvironment()) throw new Error("Authenticated previews require an isolated Supabase test project.");
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;

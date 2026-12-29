@@ -48,6 +48,17 @@ test("security migrations execute against PostgreSQL and enforce access/atomicit
       await db.exec("select set_config('request.jwt.claims','{}',false)");
     }
 
+    await t.test("shared contact limits reject duplicate submissions and expire", async () => {
+      const key = "c".repeat(64);
+      const consume = async () => (await db.query("select public.consume_rate_limit($1,1,300) as result", [key])).rows[0].result.allowed;
+      await actor(a, "aal2");
+      await assert.rejects(consume(), /permission denied/);
+      await owner();
+      assert.deepEqual(await Promise.all([consume(), consume()]), [true, false]);
+      await db.query("update public.request_limits set expires_at=now() where key=$1", [key]);
+      assert.equal(await consume(), true);
+    });
+
     await t.test("document writes preserve owner isolation, exact VAT, locked state and rollback", async () => {
       const row = { community_id: community, document_type: "invoice", invoice_number: "D-1",
         invoice_date: "2026-01-02", month: 1, year: 2026, status: "draft", subject: "Demo",

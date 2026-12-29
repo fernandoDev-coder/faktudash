@@ -23,7 +23,7 @@ try {
       page.on("pageerror", (error) => errors.push(error.name));
       for (const width of [320, 375, 390, 768, 1024, 1440, 1920]) {
         await page.setViewportSize({ width, height: 900 });
-        for (const route of ["/", "/pricing", "/demo", "/contact", "/register", "/not-a-real-route"]) {
+        for (const route of ["/", "/pricing", "/demo", "/contact", "/support", "/legal/cookies", "/register", "/not-a-real-route"]) {
           const response = await page.goto(base + route);
           await page.waitForLoadState("networkidle");
           assert.equal(response.status(), route === "/not-a-real-route" ? 404 : 200, `${route} status`);
@@ -54,7 +54,9 @@ try {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
   const page = await context.newPage();
   await page.goto(base + "/");
-  await page.getByRole("link", { name: "Probar con una factura" }).click();
+  await page.locator(".hero-action").click();
+  await page.waitForURL(base + "/contact?reason=access");
+  await page.goto(base + "/demo");
   await page.waitForURL(base + "/demo");
   const amount = page.locator('[name="draft_item_amount"]');
   const vat = page.locator('[name="draft_item_vat"]');
@@ -91,26 +93,32 @@ try {
   await page.getByRole("link", { name: "Salir de la demo" }).click();
   await page.waitForURL(base + "/");
   await page.goto(base + "/contact?secret=must-not-share");
-  await page.locator('[name="name"]').fill("   ");
-  await page.locator('[name="email"]').fill("fictional@example.test");
-  await page.locator('[name="subject"]').fill("Test contact");
-  await page.locator('[name="message"]').fill("A fictional message with enough characters.");
-  await page.getByRole("button", { name: "Preparar correo", exact: true }).click();
-  assert.equal(await page.locator('[name="name"]').evaluate((el) => el.validity.valid), false);
+  await page.getByRole("button", { name: "Configurar cookies" }).click();
+  await page.locator(".consent[open]").waitFor();
+  await page.keyboard.press("Escape");
+  assert.equal(await page.evaluate(() => document.activeElement?.textContent), "Configurar cookies");
+  if (await page.locator("input[name=name]").count()) {
+    await page.route("**/api/contact", route => route.fulfill({ json: { accepted: true } }));
+    await page.fill("input[name=name]", "   ");
+    await page.fill("input[name=email]", "fictional@example.test");
+    await page.fill("textarea", "A fictional message with enough characters.");
+    await page.getByRole("button", { name: "Enviar mensaje" }).click();
+    assert.match(await page.locator("form p[role=status]").innerText(), /Revisa/);
+    await page.fill("input[name=name]", "Fictional user");
+    await page.fill("textarea", "line\n".repeat(60));
+    await page.waitForTimeout(600);
+    const tall = await page.locator("textarea").evaluate(el => el.clientHeight);
+    assert.ok(tall <= 384 && tall > 250);
+    await page.fill("textarea", "A fictional message with enough characters.");
+    assert.ok(await page.locator("textarea").evaluate(el => el.clientHeight) < tall);
+    await page.locator("textarea").press("Alt+h");
+    assert.match(page.url(), /contact/);
+    await page.getByRole("button", { name: "Enviar mensaje" }).click();
+    await page.getByText(/ha aceptado tu mensaje/).waitFor();
+  } else {
+    await page.getByText(/formulario no está disponible/).waitFor();
+  }
   assert.equal(await page.evaluate(() => localStorage.getItem("faktudash-contact-es")), null);
-  await page.getByLabel("Guardar una copia automática en este dispositivo").check();
-  await page.locator('[name="name"]').fill("Fictional user");
-  await page.locator('[name="message"]').fill("line\n".repeat(60));
-  await page.waitForTimeout(600);
-  const tall = await page.locator("textarea").evaluate((el) => el.clientHeight);
-  assert.ok(tall <= 384 && tall > 250);
-  await page.reload();
-  await page.getByRole("button", { name: "Recuperar borrador" }).click();
-  assert.equal(await page.locator('[name="name"]').inputValue(), "Fictional user");
-  await page.locator('[name="message"]').fill("A fictional message with enough characters.");
-  assert.ok(await page.locator("textarea").evaluate((el) => el.clientHeight) < tall);
-  await page.locator('[name="message"]').press("Alt+h");
-  assert.match(page.url(), /contact/);
   await page.locator("h1").click();
   await page.keyboard.press("Control+k");
   const dialog = page.getByRole("dialog");
@@ -140,7 +148,7 @@ try {
   await page.getByRole("button", { name: "Herramientas rápidas", exact: true }).click();
   await page.getByRole("button", { name: /Compartir/ }).last().click();
   assert.match(await page.locator(".tool-notice").innerText(), /No se pudo/);
-  results.push({ interactions: "demo reset/totals, trim validation, drafts, autosize, palette keyboard, shortcuts, share success/cancel/error" });
+  results.push({ interactions: "demo reset/totals, contact availability, privacy preferences, palette keyboard, shortcuts, share success/cancel/error" });
   await writeFile(`${out}/ui-results.json`, JSON.stringify(results, null, 2));
   console.log(`UI: ${results.length - 1} page checks and interaction checks passed.`);
 } finally {

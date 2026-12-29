@@ -85,7 +85,7 @@ export default async function BillingSettingsPage({
               <input type="hidden" name="plan" value={plan} />
               <button className={style}>{plan === "pro" ? t.pages.billing.choosePro : t.pages.billing.choosePremium}</button>
             </form>
-          ) : <Link className={style} href={betaAccessHref}>{t.common.requestAccess}</Link>;
+          ) : <Link className={style} href={betaAccessHref + "&plan=" + plan}>{t.common.requestAccess}</Link>;
         }} />
         <p className="text-sm text-zinc-600">{t.pricing.downgrade}</p>
         <div className="min-w-0 border-t border-zinc-200 py-5 [overflow-wrap:anywhere]">

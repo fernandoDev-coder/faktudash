@@ -1,116 +1,74 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { AutosaveForm } from "@/components/autosave-form";
-import { buttonClass } from "@/components/button-styles";
+import { useRef, useState, type FormEvent } from "react";
+import { buttonClass } from "./button-styles";
+import { parseContact, reasons, type Reason } from "@/lib/contact";
+import { track } from "@/lib/measurement";
 
-type ContactLabels = {
-  name: string;
-  email: string;
-  subject: string;
-  message: string;
-  send: string;
-  sending: string;
-  ready: string;
-  saved: string;
-  restored: string;
-};
-
-export function ContactForm({ email, labels, locale }: { email: string; labels: ContactLabels; locale: string }) {
-  const [pending, setPending] = useState(false);
+export function ContactForm({ es, reason, plan }: { es: boolean; reason: Reason; plan: string }) {
   const [status, setStatus] = useState("");
-  const preparing = useRef(false);
-  const es = locale === "es";
+  const [pending, setPending] = useState(false);
+  const sending = useRef(false);
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (preparing.current || !email) return;
+    if (sending.current) return;
     const form = event.currentTarget;
-    for (const control of Array.from(form.elements)) {
-      if (!(control instanceof HTMLInputElement || control instanceof HTMLTextAreaElement)) continue;
-      control.value = control.value.trim();
-      control.setCustomValidity(control.required && control.value.length < Math.max(1, control.minLength)
-        ? (es ? "Completa este campo con texto suficiente, sin contar espacios al principio o al final." : "Complete this field with enough text, excluding surrounding spaces.")
-        : "");
+    const data = parseContact({ ...Object.fromEntries(new FormData(form)), plan });
+    if (!data) {
+      setStatus(es ? "Revisa el nombre, la dirección de correo y los 20 caracteres mínimos del mensaje sin espacios exteriores." :
+        "Check your name, email and message. Use at least 20 characters excluding surrounding spaces.");
+      return;
     }
-    if (!form.reportValidity()) return;
 
-    const data = new FormData(form);
-    const subject = String(data.get("subject") ?? "").trim();
-    const body = [
-      `${labels.name}: ${String(data.get("name") ?? "").trim()}`,
-      `${labels.email}: ${String(data.get("email") ?? "").trim()}`,
-      "",
-      String(data.get("message") ?? "").trim(),
-    ].join("\n");
-
-    preparing.current = true;
+    sending.current = true;
     setPending(true);
-    setStatus(labels.sending);
-    window.setTimeout(() => {
-      try {
-        window.location.href = `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-        setStatus(labels.ready);
-      } catch {
-        setStatus(es ? "No se pudo abrir el correo. Copia la dirección y envíalo manualmente." : "Could not open email. Copy the address and send it manually.");
-      } finally {
-        preparing.current = false;
-        setPending(false);
+    setStatus(es ? "Enviando…" : "Sending…");
+    try {
+      const response = await fetch("/api/contact", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...data, website: "" }), signal: AbortSignal.timeout(20000),
+      });
+      if (response.status === 429) {
+        const minutes = Math.ceil(Number(response.headers.get("Retry-After") || 300) / 60);
+        setStatus(es ? `Espera ${minutes} min antes de enviar otro mensaje.` : `Wait ${minutes} min before sending again.`);
+        return;
       }
-    }, 300);
+      if (!response.ok || (await response.json()).accepted !== true) throw new Error();
+      form.reset();
+      setStatus(es ? "El proveedor de correo ha aceptado tu mensaje para envío." : "The email provider accepted your message for delivery.");
+      track("contact_submit_success");
+      if (data.reason === "access") track("beta_access_request");
+    } catch {
+      setStatus(es ? "No hemos podido confirmar el envío. Espera cinco minutos y vuelve a intentarlo." :
+        "We could not confirm submission. Please wait five minutes and try again.");
+    } finally {
+      sending.current = false;
+      setPending(false);
+    }
   }
 
-  return (
-    <AutosaveForm
-      storageKey={`faktudash-contact-${locale}`}
-      savedLabel={labels.saved}
-      restoredLabel={labels.restored}
-      onSubmit={handleSubmit}
-      onInput={(event) => {
-        const control = event.target;
-        if (control instanceof HTMLInputElement || control instanceof HTMLTextAreaElement) control.setCustomValidity("");
-      }}
-      className="space-y-4"
-    >
+  return <form method="post" onSubmit={submit} onInput={() => setStatus("")} className="space-y-4">
+    <fieldset disabled={pending} className="min-w-0 space-y-4">
+      <legend className="sr-only">{es ? "Datos de contacto" : "Contact details"}</legend>
+      <label hidden>Website<input name="website" tabIndex={-1} autoComplete="off" /></label>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label={labels.name} name="name" autoComplete="name" required maxLength={80} />
-        <Field label={labels.email} name="email" type="email" autoComplete="email" required maxLength={160} />
+        <label><span className="field-label">{es ? "Nombre" : "Name"}</span>
+          <input name="name" autoComplete="name" required maxLength={80} className="field-control" /></label>
+        <label><span className="field-label">{es ? "Correo electrónico" : "Email"}</span>
+          <input name="email" type="email" autoComplete="email" required maxLength={160} className="field-control" /></label>
       </div>
-      <Field label={labels.subject} name="subject" required minLength={4} maxLength={120} />
-      <label className="block">
-        <span className="field-label">{labels.message}</span>
-        <textarea name="message" required minLength={20} maxLength={2000} rows={6} className="field-control resize-y" />
+      <label className="block"><span className="field-label">{es ? "Motivo de contacto" : "Reason for contacting us"}</span>
+        <select name="reason" className="field-control" defaultValue={reason} required>
+          {Object.entries(reasons).map(([key, labels]) => <option key={key} value={key}>
+            {labels[es ? 0 : 1]}{key === "access" && plan ? " · " + (plan === "starter" ? es ? "Gratis" : "Free" : plan === "pro" ? "Pro" : "Premium") : ""}
+          </option>)}
+        </select>
       </label>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <button type="submit" disabled={pending || !email} className={buttonClass({ variant: "primary" })}>
-          {pending ? <span className="spinner" aria-hidden="true" /> : null}
-          {pending ? labels.sending : labels.send}
-        </button>
-        <p className="text-sm text-zinc-600" role="status">{status}</p>
-      </div>
-      {email ? (
-        <div className="space-y-2 text-sm text-zinc-600">
-          <p>{es ? "Debes revisar y enviar el mensaje desde tu aplicación de correo. Si no se abre, copia esta dirección:" : "Review and send the message in your email app. If it does not open, copy this address:"}</p>
-          <p className="break-all">{email}</p>
-          <button type="button" className={buttonClass({ variant: "secondary" })} onClick={async () => {
-            try {
-              await navigator.clipboard.writeText(email);
-              setStatus(es ? "Dirección copiada." : "Address copied.");
-            } catch {
-              setStatus(es ? "No se pudo copiar. Selecciona la dirección y cópiala manualmente." : "Could not copy. Select the address and copy it manually.");
-            }
-          }}>{es ? "Copiar dirección" : "Copy address"}</button>
-        </div>
-      ) : <p role="status">{es ? "El contacto estará disponible cuando termine la configuración." : "Contact will be available once configuration is complete."}</p>}
-    </AutosaveForm>
-  );
-}
-
-function Field({ label, ...props }: React.InputHTMLAttributes<HTMLInputElement> & { label: string }) {
-  return (
-    <label className="block">
-      <span className="field-label">{label}</span>
-      <input {...props} className="field-control" />
-    </label>
-  );
+      <label className="block"><span className="field-label">{es ? "Mensaje" : "Message"} · {es ? "20 a 2000 caracteres" : "20 to 2,000 characters"}</span>
+        <textarea name="message" required minLength={20} maxLength={2000} rows={5} className="field-control resize-y" /></label>
+      <button className={buttonClass()} type="submit">{es ? "Enviar mensaje" : "Send message"}</button>
+    </fieldset>
+    <p role="status" aria-live="polite" className="text-sm">{status}</p>
+  </form>;
 }

@@ -1,3 +1,4 @@
+import { betaAccessHref } from "@/lib/beta-config";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PublicHeader } from "@/components/public-header";
@@ -30,7 +31,7 @@ export default async function DemoPage() {
         <header id="dashboard">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <h1 className="text-3xl font-semibold">{page.title} · Demo</h1>
-            <Link href="/register" className={buttonClass()}>{t.common.createFreeAccount}</Link>
+            <Link href={betaAccessHref} className={buttonClass()}>{t.common.requestAccess}</Link>
           </div>
           <p className="mt-3 text-sm text-zinc-600">{page.sampleNotice}</p>
           <nav className="mt-3 flex flex-wrap gap-x-6 text-sm" aria-label={page.quickLinks}>
