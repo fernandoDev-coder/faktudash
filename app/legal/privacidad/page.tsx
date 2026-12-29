@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 export default async function PrivacyPage() {
   if (await getLocale() === "en") return <EnglishLegalPage kind="privacy" />;
   return (
-    <LegalPage title="Política de privacidad" updatedAt="28 de diciembre de 2026">
+    <LegalPage title="Política de privacidad" updatedAt="29 de diciembre de 2026">
       <LegalSection title="Responsable">
         <p>El titular del servicio gestiona los datos de cuenta y acceso a la beta. Falta confirmar su identidad y domicilio. Para ejercer tus derechos utiliza el correo de privacidad indicado al final.</p>
       </LegalSection>
@@ -25,6 +25,9 @@ export default async function PrivacyPage() {
       </LegalSection>
       <LegalSection title="Proveedores">
         <p>Supabase interviene en la autenticación, base de datos y almacenamiento. Vercel aloja la aplicación. Los pagos reales mediante Stripe están desactivados en la beta.</p>
+      </LegalSection>
+      <LegalSection title="Analítica opcional">
+        <p>Solo si aceptas, Google Analytics 4 mide visitas y acciones públicas mediante identificadores del navegador y datos técnicos. Google procesa la IP para estimar la ubicación. No enviamos datos de formularios, direcciones completas con parámetros ni actividad privada. Puedes retirar tu consentimiento en Configurar cookies sin afectar a tratamientos anteriores.</p>
       </LegalSection>
       <LegalSection title="Conservación y revisión">
         <p>El tratamiento se vincula a la gestión de la cuenta, las solicitudes de soporte y las obligaciones aplicables. Faltan por concretar los plazos, las bases jurídicas de cada uso, los acuerdos de encargo y las posibles transferencias internacionales.</p>

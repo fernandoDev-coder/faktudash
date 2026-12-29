@@ -1,3 +1,4 @@
+import { CookieSettings } from "./consent";
 import Link from "next/link";
 import { contactEmails, contactHref } from "@/lib/beta-config";
 import { getDictionary, getLocale } from "@/lib/i18n";
@@ -29,6 +30,7 @@ export async function LegalFooter({ className = "" }: { className?: string }) {
                 {link.label}
               </Link>
             ))}
+            <CookieSettings es={locale === "es"} />
           </nav>
         </div>
         <nav className="flex flex-wrap gap-x-4 gap-y-2 text-xs">

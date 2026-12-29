@@ -23,6 +23,7 @@ const copy = {
       ["Purposes", "Data is used to manage beta access, provide invoicing features, apply plan limits, provide support, improve stability and maintain security."],
       ["User-entered data", "Users decide which client, document and business data to enter. They must have an appropriate legal basis and review documents before sending them or using them for tax purposes."],
       ["Providers", "Technical providers may include Supabase for authentication and databases, Vercel for hosting and deployment, and Stripe for payment preparation or testing where applicable. Real payments are disabled during the beta."],
+      ["Optional analytics", "Only with consent, Google Analytics 4 measures visits and actions on public pages using browser identifiers and technical data. Google uses IP addresses to estimate location. We exclude form contents, query strings and private activity. Withdraw consent through Cookie settings without affecting earlier processing."],
       ["Retention", "Data is retained while an account is active, while needed for the beta, or where required for legal obligations, security, incident resolution or legal claims."],
       ["Rights", "Where applicable, you can request access, rectification, erasure, objection, restriction and portability through the privacy contact below."],
       ["Privacy review", "You can complain to the Spanish Data Protection Agency (AEPD). The lawful basis for each use, retention periods, data processing agreements and international transfers still need review. Use fictional data for testing."],
@@ -47,7 +48,7 @@ const copy = {
       ["Cookie use", "FaktuDash uses necessary technical cookies for sign-in, security, basic preferences and application operation during the beta."],
       ["Technical cookies", "These may include Supabase authentication cookies, necessary session cookies and faktudash_locale to remember the selected language. A remembered session lasts up to 30 days; without this option it uses session cookies. Cookie lifetimes apply per write. faktudash_locale lasts one year. faktudash-remember-session lasts a session or one year if selected. The technical marker faktudash-cookie-v2 for older sessions lasts 30 days."],
       ["Local storage", "The selected theme (faktudash-theme) and optional local drafts for contact, clients, quotes and invoices stay in your browser until discarded or cleared. Drafts may contain personal data. Avoid saving them on shared devices. Password and file inputs are excluded."],
-      ["Analytics and marketing", "FaktuDash currently uses no analytics, advertising, remarketing or commercial tracking cookies. A consent banner for unnecessary cookies is therefore not loaded."],
+      ["Analytics and marketing", "Google Analytics loads only if you accept analytics cookies. Google uses _ga and _ga_<ID> to distinguish browsers and sessions on public pages. Expiry is set to 180 days without automatic renewal. Your choice is saved in local storage under faktudash-consent-v1 for 180 days. Withdraw permission through Cookie settings in the footer. No ads or remarketing."],
       ["Stripe", "Stripe may use its own cookies or similar technology if payments or external checkout pages are enabled in future. Real payments are disabled during the beta."],
       ["Management", "You can delete or block cookies and site storage in your browser settings. Blocking technical cookies may prevent parts of the application from working."],
     ],
@@ -56,7 +57,7 @@ const copy = {
 
 export function EnglishLegalPage({ kind }: { kind: keyof typeof copy }) {
   const page = copy[kind];
-  return <LegalPage title={page.title} updatedAt="28 December 2026">
+  return <LegalPage title={page.title} updatedAt={kind === "cookies" || kind === "privacy" ? "29 December 2026" : "28 December 2026"}>
     {page.sections.map(([title, text]) => <LegalSection key={title} title={title}><p>{text}</p></LegalSection>)}
     {page.email ? <LegalSection title="Contact"><a href={contactHref(page.email)}>{page.email}</a></LegalSection> : null}
   </LegalPage>;
