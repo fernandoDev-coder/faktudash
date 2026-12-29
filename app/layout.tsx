@@ -19,7 +19,7 @@ export const metadata: Metadata = {
   applicationName: "FaktuDash",
   robots: { index: false, follow: false },
   verification: production ? { google: process.env.GOOGLE_SITE_VERIFICATION } : undefined,
-  icons: { icon: "/icon.svg", apple: "/icon.svg" },
+  icons: { apple: "/icon.svg" },
 };
 
 export default async function RootLayout({

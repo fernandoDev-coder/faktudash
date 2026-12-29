@@ -8,7 +8,13 @@ export const contactEmails = {
   privacy: verified.has("privacy") ? "privacidad@faktudash.com" : "",
 };
 
-export const betaAccessHref = "/contact?reason=access";
+export function betaAccessHrefForPlan(plan?: "starter" | "pro" | "premium") {
+  const query = new URLSearchParams({ reason: "access" });
+  if (plan) query.set("plan", plan);
+  return "/contact?" + query.toString();
+}
+
+export const betaAccessHref = betaAccessHrefForPlan();
 
 export function isBetaMode() {
   return process.env.BETA_MODE !== "false";

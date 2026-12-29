@@ -43,7 +43,7 @@ export default async function HomePage() {
             <Link className="text-link" href="/pricing">{t.pricing.comparison} →</Link>
           </div>
           <p className="mb-5 mt-2 max-w-4xl text-sm leading-6 text-zinc-600">{t.pricing.description}</p>
-          <PlanComparison locale={locale} access={betaAccessHref} />
+          <PlanComparison locale={locale} />
         </section>
 
         <section className="workflow" id="workflow">

@@ -47,6 +47,9 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Verify indexing and private routes on loopback
+        run: node scripts/verify-indexing.mjs
+
       - name: Audit dependencies
         run: npm audit --audit-level=moderate
 

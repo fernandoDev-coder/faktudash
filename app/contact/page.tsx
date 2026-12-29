@@ -25,12 +25,15 @@ export default async function ContactPage({ searchParams }: {
     <PublicHeader locale={locale} />
     <main id="main-content" tabIndex={-1} className="wrap split">
       <div>
-        <p className="eyeline">{es ? "Contacto" : "Contact"}</p>
+        <p className="eyeline">{es ? "Atención al usuario" : "Customer care"}</p>
         <h1 className="section-title mt-3">{reason === "access" ? es ? "Solicitar acceso" : "Request access" :
-          es ? "Cuéntanos qué necesitas" : "How can we help?"}</h1>
+          es ? "Contacta con FaktuDash" : "Contact FaktuDash"}</h1>
         <p className="lead">{es ? "Usaremos tus datos para gestionar tu solicitud y responder por correo. Las invitaciones se revisan individualmente." :
           "We use your details to process your request and reply by email. We review invitation requests individually."}</p>
-        <Link className="text-link" href="/legal/privacidad">{es ? "Política de privacidad" : "Privacy policy"}</Link>
+        <p className="max-w-prose leading-7">{es ? "Para pedir acceso, indica si necesitas preparar presupuestos, facturar cada mes o gestionar varios clientes. Para soporte, describe el paso que falla y el resultado que esperabas, sin incluir datos de clientes." :
+          "For access requests, tell us if you need quotes, monthly invoicing or help managing multiple clients. For support, describe the step that failed and what you expected, without sharing client data."}</p>
+        <Link className="text-link" href="/pricing">{es ? "Comparar planes de facturación" : "Compare invoicing plans"}</Link>
+        <br /><Link className="text-link" href="/legal/privacidad">{es ? "Política de privacidad" : "Privacy policy"}</Link>
         <br /><Link className="text-link" href="/support">{es ? "Consultar la ayuda" : "Visit support"}</Link>
         {alternative && <p><a className="text-link break-all" href={"mailto:" + alternative}>{alternative}</a></p>}
       </div>

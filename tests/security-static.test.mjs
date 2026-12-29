@@ -148,7 +148,12 @@ test("public SEO files expose only crawlable marketing pages", () => {
   assert.match(robots, /disallow: \[/);
   assert.match(robots, /"\/admin\/"/);
   assert.match(robots, /getAbsoluteUrl\("\/sitemap\.xml"\)/);
-  assert.match(sitemap, /path: "\/pricing"/);
+  const seo = readProjectFile("lib/seo.ts");
+  assert.match(sitemap, /indexablePaths\(\)\.map/);
+  assert.match(seo, /"\/pricing":/);
+  assert.match(seo, /"\/contact":/);
+  assert.match(seo, /index: indexablePaths\(\)\.includes\(path\)/);
+  assert.doesNotMatch(seo, /\/dashboard|\/admin|\/settings|\/demo|\/opengraph-image":/);
   assert.doesNotMatch(sitemap, /\/dashboard|\/admin|\/settings/);
   assert.match(privateLayout, /index: false/);
   assert.match(authLayout, /index: false/);
@@ -449,7 +454,8 @@ test("private beta disables real payments and removes legal placeholders", () =>
   assert.match(billingActions, /secretKey\.startsWith\("sk_live_"\)/);
   assert.match(billingPage, /paymentsAvailable \? \(/);
   assert.match(billingPage, /betaAccessHref/);
-  assert.match(pricingPage, /betaAccessHref/);
+  assert.match(pricingPage, /<PlanComparison/);
+  assert.match(readProjectFile("components/pricing-card.tsx"), /href=\{betaAccessHrefForPlan\(plan\)\}/);
   assert.match(homePage, /t\.home\.betaNotice/);
   assert.match(betaConfig, /VERIFIED_CONTACT_CHANNELS/);
   assert.doesNotMatch(betaConfig, /NEXT_PUBLIC_|CONTACT_TO_EMAIL/);

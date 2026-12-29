@@ -3,7 +3,7 @@ import Link from "next/link";
 import { createCheckoutSessionAction, createCustomerPortalSessionAction } from "@/app/actions/billing";
 import { buttonClass } from "@/components/button-styles";
 import { Message } from "@/components/message";
-import { arePaymentsEnabled, betaAccessHref, isBetaMode } from "@/lib/beta-config";
+import { arePaymentsEnabled, betaAccessHrefForPlan, isBetaMode } from "@/lib/beta-config";
 import { getDictionary, getLocale } from "@/lib/i18n";
 import {
   getClientCount,
@@ -74,7 +74,7 @@ export default async function BillingSettingsPage({
       <section className="space-y-6">
         <h2 className="text-xl font-semibold">{t.pricing.comparison}</h2>
         <p className="text-sm text-zinc-600">{t.pricing.description}</p>
-        <PlanComparison locale={locale} access={betaAccessHref} actions={(plan) => {
+        <PlanComparison locale={locale} actions={(plan) => {
           if (plan === effectivePlan || (plan === "premium" && effectivePlan === "enterprise")) {
             return <strong>{t.pages.billing.currentPlan}</strong>;
           }
@@ -85,7 +85,7 @@ export default async function BillingSettingsPage({
               <input type="hidden" name="plan" value={plan} />
               <button className={style}>{plan === "pro" ? t.pages.billing.choosePro : t.pages.billing.choosePremium}</button>
             </form>
-          ) : <Link className={style} href={betaAccessHref + "&plan=" + plan}>{t.common.requestAccess}</Link>;
+          ) : <Link className={style} href={betaAccessHrefForPlan(plan)}>{t.common.requestAccess}</Link>;
         }} />
         <p className="text-sm text-zinc-600">{t.pricing.downgrade}</p>
         <div className="min-w-0 border-t border-zinc-200 py-5 [overflow-wrap:anywhere]">

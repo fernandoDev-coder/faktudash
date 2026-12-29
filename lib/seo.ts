@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { approvedLegalPaths } from "./indexing";
+import { publicOwner } from "./legal";
 import { getLocale } from "./i18n";
 import { getAbsoluteUrl } from "./site-url";
 
@@ -23,6 +25,12 @@ const pages = {
   ],
 } as const;
 
+export function indexablePaths(): string[] {
+  if (!production) return [];
+  const legal = approvedLegalPaths(production, Boolean(publicOwner()), process.env.LEGAL_INDEXABLE_PATHS);
+  return [...Object.keys(pages), ...legal];
+}
+
 export async function publicMetadata(path: keyof typeof pages | `/legal/${string}`, legal?: [string, string]): Promise<Metadata> {
   const es = await getLocale() === "es";
   const [title, description] = legal ?? pages[path as keyof typeof pages][es ? 0 : 1];
@@ -30,7 +38,7 @@ export async function publicMetadata(path: keyof typeof pages | `/legal/${string
   const url = getAbsoluteUrl(path);
   return {
     title: path === "/" ? title + " | FaktuDash" : title, description, alternates: { canonical: url },
-    robots: { index: production && !legal, follow: production },
+    robots: { index: indexablePaths().includes(path), follow: production },
     openGraph: { type: "website", siteName: "FaktuDash", title, description, url, images, locale: es ? "es_ES" : "en_GB" },
     twitter: { card: "summary_large_image", title, description, images },
   };
