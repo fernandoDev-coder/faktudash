@@ -1,31 +1,17 @@
 import type { MetadataRoute } from "next";
-import { getAbsoluteUrl, getSiteUrl } from "@/lib/site-url";
+import { getAbsoluteUrl } from "@/lib/site-url";
+import { production } from "@/lib/seo";
 
 export default function robots(): MetadataRoute.Robots {
-  const siteUrl = getSiteUrl();
-
+  if (!production) return { rules: { userAgent: "*", disallow: "/" } };
   return {
     rules: {
-      userAgent: "*",
-      allow: "/",
+      userAgent: "*", allow: "/",
       disallow: [
-        "/admin/",
-        "/api/",
-        "/budgets/",
-        "/clients/",
-        "/communities/",
-        "/dashboard/",
-        "/invoices/",
-        "/forgot-password",
-        "/auth/callback",
-        "/login",
-        "/register",
-        "/reset-password",
-        "/settings/",
-        "/welcome",
+        "/admin/", "/api/", "/auth/", "/budgets", "/clients", "/communities",
+        "/dashboard", "/expenses", "/invoices", "/settings", "/welcome",
       ],
     },
     sitemap: getAbsoluteUrl("/sitemap.xml"),
-    host: siteUrl.origin,
   };
 }

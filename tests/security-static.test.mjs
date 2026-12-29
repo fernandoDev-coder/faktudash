@@ -78,11 +78,15 @@ test("registration keeps the email after password validation errors", () => {
   const authActions = readProjectFile("app/actions/auth.ts");
   const registerPage = readProjectFile("app/(auth)/register/page.tsx");
 
-  assert.match(authActions, /function registerRedirect\(message: string, email: string\)/);
-  assert.match(authActions, /registerRedirect\(passwordError, email\)/);
-  assert.match(authActions, /registerRedirect\("Las contraseñas no coinciden\.", email\)/);
-  assert.match(registerPage, /searchParams: Promise<\{ message\?: string; email\?: string \}>/);
-  assert.match(registerPage, /defaultValue=\{email\}/);
+  const form = readProjectFile("components/register-form.tsx");
+  assert.match(authActions, /return \{ error: passwordError, completed: false \}/);
+  assert.match(authActions, /error: "Las contraseñas no coinciden\.", completed: false/);
+  assert.doesNotMatch(authActions, /authRedirect\([^)]*\{ email \}/);
+  assert.match(registerPage, /<RegisterForm/);
+  assert.match(form, /value=\{email\}/);
+  assert.match(form, /setEmail\(event.target.value\)/);
+  for (const source of [registerPage, authActions]) assert.match(source, /if \(isBetaMode\(\)\) redirect\(betaAccessHref\)/);
+  assert.ok(authActions.indexOf("if (isBetaMode())") < authActions.indexOf("supabase.auth.signUp"));
 });
 
 test("privileged access is not granted from hardcoded emails", () => {
@@ -144,7 +148,12 @@ test("public SEO files expose only crawlable marketing pages", () => {
   assert.match(robots, /disallow: \[/);
   assert.match(robots, /"\/admin\/"/);
   assert.match(robots, /getAbsoluteUrl\("\/sitemap\.xml"\)/);
-  assert.match(sitemap, /path: "\/pricing"/);
+  const seo = readProjectFile("lib/seo.ts");
+  assert.match(sitemap, /indexablePaths\(\)\.map/);
+  assert.match(seo, /"\/pricing":/);
+  assert.match(seo, /"\/contact":/);
+  assert.match(seo, /index: indexablePaths\(\)\.includes\(path\)/);
+  assert.doesNotMatch(seo, /\/dashboard|\/admin|\/settings|\/demo|\/opengraph-image":/);
   assert.doesNotMatch(sitemap, /\/dashboard|\/admin|\/settings/);
   assert.match(privateLayout, /index: false/);
   assert.match(authLayout, /index: false/);
@@ -167,7 +176,7 @@ test("company logo URLs are normalized and protocol-validated before storing", (
   const companyAction = readProjectFile("app/actions/company.ts");
 
   assert.match(validators, /export function cleanLogoUrl/);
-  assert.match(validators, /\["http:", "https:"\]\.includes\(parsed\.protocol\)/);
+  assert.match(validators, /parsed\.protocol !== "https:" \|\| parsed\.username \|\| parsed\.password/);
   assert.match(validators, /"mediaurl", "imgurl", "cdnurl"/);
   assert.match(companyAction, /cleanLogoUrl\(nullableText\(formData\.get\("logo_url"\)\)\)/);
   assert.match(companyAction, /if \(limits\.companyLogo\) {\s+fields\.push\(\["logo_url", logoUrl\]\)/);
@@ -187,7 +196,9 @@ test("company logo uploads are size-limited and stored in a user-scoped bucket",
   assert.match(companyAction, /"image\/webp": "webp"/);
   assert.match(companyAction, /randomUUID\(\)/);
   assert.doesNotMatch(companyAction, /storage\.remove\(/);
-  assert.match(companyAction, /storage\.upload\(objectPath, Buffer\.from\(await value\.arrayBuffer\(\)\)/);
+  assert.match(companyAction, /decodeImage\(value, MAX_LOGO_BYTES, true\)/);
+  assert.match(companyAction, /storage\.upload\(objectPath, clean,/);
+  assert.doesNotMatch(companyAction, /storage\.upload\(objectPath, Buffer\.from\(await value\.arrayBuffer/);
   assert.match(companyAction, /upsert: false/);
   assert.match(settingsPage, /encType="multipart\/form-data"/);
   assert.match(settingsPage, /name="logo_file"/);
@@ -424,7 +435,7 @@ test("private beta disables real payments and removes legal placeholders", () =>
   const homePage = readProjectFile("app/page.tsx");
   const footer = readProjectFile("components/legal-footer.tsx");
   const envExample = readProjectFile(".env.example");
-  const legalPages = [
+  const legalPages = readProjectFile("lib/legal.ts") + [
     "app/legal/aviso-legal/page.tsx",
     "app/legal/privacidad/page.tsx",
     "app/legal/cookies/page.tsx",
@@ -445,17 +456,22 @@ test("private beta disables real payments and removes legal placeholders", () =>
   assert.match(billingActions, /secretKey\.startsWith\("sk_live_"\)/);
   assert.match(billingPage, /paymentsAvailable \? \(/);
   assert.match(billingPage, /betaAccessHref/);
-  assert.match(pricingPage, /betaAccessHref/);
+  assert.match(pricingPage, /<PlanComparison/);
+  assert.match(readProjectFile("components/pricing-card.tsx"), /href=\{betaAccessHrefForPlan\(plan\)\}/);
   assert.match(homePage, /t\.home\.betaNotice/);
-  assert.match(betaConfig, /NEXT_PUBLIC_LEGAL_CONTACT_EMAIL/);
-  assert.match(betaConfig, /NEXT_PUBLIC_PRIVACY_CONTACT_EMAIL/);
-  assert.match(betaConfig, /NEXT_PUBLIC_SUPPORT_CONTACT_EMAIL/);
+  assert.match(betaConfig, /VERIFIED_CONTACT_CHANNELS/);
+  assert.doesNotMatch(betaConfig, /NEXT_PUBLIC_|CONTACT_TO_EMAIL/);
+  assert.match(betaConfig, /import "server-only"/);
   assert.doesNotMatch(betaConfig, /gmail|hotmail/i);
   assert.match(footer, /contactEmails\.legal/);
+  assert.match(footer, /contactEmails\.contact/);
+  for (const [channel, alias] of [["legal","legal"], ["contact","contacto"], ["support","soporte"], ["privacy","privacidad"]]) {
+    assert.ok(betaConfig.includes(`verified.has("${channel}") ? "${alias}@faktudash.com" : ""`));
+  }
   assert.match(footer, /contactEmails\.privacy/);
   assert.match(footer, /contactEmails\.support/);
   assert.doesNotMatch(legalPages, /pendiente de completar|sustituye este texto|\[tu nombre\]|\[NIF\]|\[CIF\]|\[direccion\]|\[dirección\]/i);
-  assert.match(legalPages, /no utiliza cookies de análisis/);
+  assert.match(legalPages, /Sin aceptación no se carga Google Analytics/);
   assert.doesNotMatch(packageJson, /@vercel\/analytics|@vercel\/speed-insights|posthog|hotjar|clarity/i);
   assert.doesNotMatch(layout + homePage, /GoogleAnalytics|gtag|fbq|posthog|hotjar|clarity/i);
 });

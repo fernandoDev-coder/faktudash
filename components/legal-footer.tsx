@@ -1,44 +1,31 @@
 import Link from "next/link";
-import { contactEmails, contactHref } from "@/lib/beta-config";
+import { contactEmails } from "@/lib/beta-config";
 import { getDictionary, getLocale } from "@/lib/i18n";
+import { CookieSettings } from "./consent";
 
 export async function LegalFooter({ className = "" }: { className?: string }) {
   const locale = await getLocale();
-  const t = getDictionary(locale);
-  const legalLinks = [
-    { href: "/legal/aviso-legal", label: t.legalFooter.legalNotice },
-    { href: "/legal/privacidad", label: t.legalFooter.privacy },
-    { href: "/legal/cookies", label: t.legalFooter.cookies },
-    { href: "/legal/terminos", label: t.legalFooter.terms },
+  const es = locale === "es";
+  const { legalFooter: t } = getDictionary(locale);
+  const links = [
+    ["/legal/aviso-legal", t.legalNotice], ["/legal/privacidad", t.privacy],
+    ["/legal/cookies", t.cookies], ["/legal/terminos", t.terms],
+    ["/legal/beta", es ? "Condiciones de acceso" : "Access terms"],
+    ["/legal/encargo", es ? "Encargo de tratamiento" : "Data processing"],
   ];
-  const contactLinks = [
-    { href: "/contact", label: t.legalFooter.contact },
-    { href: contactHref(contactEmails.support), label: `${t.legalFooter.support}: ${contactEmails.support}` },
-    { href: contactHref(contactEmails.legal), label: `${t.legalFooter.legalContact}: ${contactEmails.legal}` },
-    { href: contactHref(contactEmails.privacy), label: `${t.legalFooter.privacyContact}: ${contactEmails.privacy}` },
-  ];
-
-  return (
-    <footer className={`border-t border-zinc-200 bg-app-surface ${className}`}>
-      <div className="wrap flex flex-col gap-5 py-9 text-sm text-zinc-500 [overflow-wrap:anywhere]">
-        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-          <p>{t.legalFooter.rights}</p>
-          <nav className="flex flex-wrap gap-x-4 gap-y-2">
-            {legalLinks.map((link) => (
-              <Link key={link.href} href={link.href} className="py-1 hover:text-zinc-950 hover:underline">
-                {link.label}
-              </Link>
-            ))}
-          </nav>
-        </div>
-        <nav className="flex flex-wrap gap-x-4 gap-y-2 text-xs">
-          {contactLinks.map((link) => (
-            <Link key={`${link.href}-${link.label}`} href={link.href} className="py-1 hover:text-zinc-950 hover:underline">
-              {link.label}
-            </Link>
-          ))}
-        </nav>
-      </div>
-    </footer>
-  );
+  return <footer className={`border-t border-zinc-200 bg-app-surface ${className}`}>
+    <div className="wrap space-y-3 py-9 text-sm text-zinc-600 [overflow-wrap:anywhere]">
+      <nav aria-label={es ? "Atención" : "Assistance"} className="flex flex-wrap items-center gap-x-5 gap-y-2">
+        <Link className="text-link" href="/support">{t.support}</Link>
+        <Link className="text-link" href="/contact">{t.contact}</Link>
+        {[contactEmails.contact, contactEmails.legal, contactEmails.support, contactEmails.privacy].filter(Boolean).map(email =>
+          <a key={email} href={"mailto:" + email} className="underline">{email}</a>)}
+      </nav>
+      <nav aria-label="Legal" className="flex flex-wrap items-center gap-x-5 gap-y-2">
+        {links.map(([href, label]) => <Link key={href} href={href} className="py-2 hover:underline">{label}</Link>)}
+        <CookieSettings es={es} />
+      </nav>
+      <p>{t.rights}</p>
+    </div>
+  </footer>;
 }

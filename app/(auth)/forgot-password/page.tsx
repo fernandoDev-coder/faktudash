@@ -10,9 +10,9 @@ import { getDictionary, getLocale } from "@/lib/i18n";
 export default async function ForgotPasswordPage({
   searchParams,
 }: {
-  searchParams: Promise<{ message?: string; email?: string }>;
+  searchParams: Promise<{ message?: string }>;
 }) {
-  const { message, email } = await searchParams;
+  const { message } = await searchParams;
   const locale = await getLocale();
   const t = getDictionary(locale);
   const languageLabels = { language: t.common.language, es: t.common.spanish, en: t.common.english };
@@ -36,7 +36,6 @@ export default async function ForgotPasswordPage({
                 type="email"
                 autoComplete="email"
                 required
-                defaultValue={email}
                 className="field-control"
               />
             </label>

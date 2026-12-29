@@ -1,3 +1,4 @@
+import { MIN_PASSWORD_LENGTH } from "@/lib/password";
 import Link from "next/link";
 import {
   changePasswordAction,
@@ -118,12 +119,13 @@ export default async function AccountSettingsPage({
                 <input
                   name="confirm_email"
                   type="email"
-                  autoComplete="off"
+                  autoComplete="email"
                   required
                   placeholder={user.email ?? "tu@email.com"}
                   className="mt-1 min-h-11 w-full rounded-md border border-zinc-300 px-3 text-sm focus:border-red-700"
                 />
               </label>
+              <PasswordInput label={account.currentPassword} name="current_password" autoComplete="current-password" />
               <button className={buttonClass({ variant: "danger" })}>{account.deleteAccount}</button>
             </form>
           )}
@@ -166,7 +168,7 @@ function PasswordInput({
       <input
         name={name}
         type="password"
-        minLength={10}
+        minLength={autoComplete === "new-password" ? MIN_PASSWORD_LENGTH : undefined}
         autoComplete={autoComplete}
         required
         className="mt-1 min-h-11 w-full rounded-md border border-zinc-300 px-3 text-sm focus:border-slate-900"

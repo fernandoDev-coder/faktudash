@@ -1,37 +1,7 @@
-import { contactEmails, contactHref } from "@/lib/beta-config";
-import type { Metadata } from "next";
-import { EnglishLegalPage } from "@/components/english-legal-page";
-import { getLocale } from "@/lib/i18n";
-import { LegalPage, LegalSection } from "@/components/legal-page";
+import { LegalPage, legalMetadata } from "@/components/legal-page";
 
-export const metadata: Metadata = {
-  title: "Política de cookies",
-  description: "Información sobre las cookies técnicas utilizadas por FaktuDash.",
-  alternates: { canonical: "/legal/cookies" },
-};
+export const generateMetadata = () => legalMetadata("cookies");
 
-export default async function CookiesPage() {
-  if (await getLocale() === "en") return <EnglishLegalPage kind="cookies" />;
-  return (
-    <LegalPage title="Política de cookies" updatedAt="28 de diciembre de 2026">
-      <LegalSection title="Sesión y seguridad">
-        <p>Las cookies técnicas de Supabase permiten identificar tu sesión y completar el acceso. Son de sesión salvo que elijas recordarla, en cuyo caso su duración máxima por escritura es de 30 días. La cookie faktudash-remember-session conserva tu elección durante la sesión o un año si activas esa opción. El indicador técnico faktudash-cookie-v2 facilita la actualización de sesiones antiguas y dura 30 días.</p>
-      </LegalSection>
-      <LegalSection title="Idioma y tema">
-        <p>Al elegir idioma, faktudash_locale lo recuerda durante un año. El tema elegido se guarda en el almacenamiento local con la clave faktudash-theme hasta que lo cambies o borres los datos del sitio.</p>
-      </LegalSection>
-      <LegalSection title="Borradores locales">
-        <p>Puedes activar una copia automática de formularios de contacto, clientes, facturas y presupuestos. Puede incluir datos personales. Evita usarla en dispositivos compartidos. Se excluyen los campos de contraseña y archivos. La copia permanece en el navegador hasta que la descartes o borres los datos del sitio, incluso después de enviar el formulario.</p>
-      </LegalSection>
-      <LegalSection title="Analítica, publicidad y pagos">
-        <p>FaktuDash no utiliza cookies de análisis, publicidad ni seguimiento comercial en esta versión. Los pagos están desactivados. Si se habilita el pago externo, será necesario revisar las tecnologías de Stripe antes de su uso.</p>
-      </LegalSection>
-      <LegalSection title="Cómo cambiar tus preferencias">
-        <p>Puedes elegir otro idioma o tema, descartar los borradores desde cada formulario y borrar cookies o almacenamiento desde los ajustes del navegador. Bloquear las cookies técnicas puede impedir el acceso a tu cuenta.</p>
-      </LegalSection>
-      <LegalSection title="Contacto">
-        <a href={contactHref(contactEmails.privacy)}>{contactEmails.privacy}</a>
-      </LegalSection>
-    </LegalPage>
-  );
+export default function Page() {
+  return <LegalPage kind="cookies" />;
 }

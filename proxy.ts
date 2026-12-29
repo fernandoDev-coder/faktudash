@@ -1,3 +1,4 @@
+import { measurementId } from "@/lib/analytics-config";
 import type { NextRequest } from "next/server";
 import { updateSession } from "@/lib/supabase/proxy";
 import { shouldUpgradeInsecureRequests } from "@/lib/csp";
@@ -22,8 +23,9 @@ export async function proxy(request: NextRequest) {
     ["style-src", "'self'", "'unsafe-inline'"],
     ["img-src", "'self'", "https:", "data:", "blob:"],
     ["font-src", "'self'", "data:"],
-    ["connect-src", "'self'", "https://*.supabase.co", "wss://*.supabase.co", "https://api.stripe.com"],
-    ["frame-src", "https://js.stripe.com", "https://hooks.stripe.com"],
+    ["connect-src", "'self'", "https://*.supabase.co", "wss://*.supabase.co", "https://api.stripe.com",
+      ...(measurementId() ? ["https://*.google-analytics.com", "https://*.analytics.google.com", "https://www.googletagmanager.com"] : [])],
+    ["frame-src", "'self'", "https://js.stripe.com", "https://hooks.stripe.com"],
     ...(shouldUpgradeInsecureRequests(request.nextUrl) ? [["upgrade-insecure-requests"]] : []),
   ]
     .map((directive) => directive.join(" "))
@@ -38,6 +40,9 @@ export async function proxy(request: NextRequest) {
   const response = await updateSession(request, requestHeaders);
   response.headers.set("Content-Security-Policy", contentSecurityPolicy);
 
+  if (process.env.VERCEL_ENV !== "production" || process.env.APP_ENV !== "production" || request.nextUrl.hostname !== "www.faktudash.com") {
+    response.headers.set("X-Robots-Tag", "noindex, nofollow");
+  }
   return response;
 }
 

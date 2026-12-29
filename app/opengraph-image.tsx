@@ -11,6 +11,6 @@ export default function Image() {
       <div style={{ display: "flex", alignItems: "center", fontSize: 46, fontWeight: 700 }}>
         <svg width="70" height="70" viewBox="0 0 40 40"><path fill="#075d53" d="M4 36V12Q4 4 12 4H37L30 12H13V36Z"/><path fill="#079779" d="M16 17h15l-7 8h-8z"/><path fill="#df693d" d="M27 29h9l-6 7h-9z"/></svg> FaktuDash
       </div>
-      <div style={{ fontSize: 93, fontWeight: 700, letterSpacing: -4 }}>Factura cada mes sin empezar de cero.</div>
+      <div style={{ fontSize: 93, fontWeight: 700, letterSpacing: -4 }}>Tu facturación, sin complicaciones.</div>
     </div>, size);
 }

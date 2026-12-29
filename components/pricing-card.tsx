@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { betaAccessHrefForPlan } from "@/lib/beta-config";
 import type { ReactNode } from "react";
 import { getDictionary } from "@/lib/i18n";
 import type { Locale } from "@/lib/i18n-config";
@@ -9,12 +10,11 @@ const plans = ["starter", "pro", "premium"] as const;
 type Plan = typeof plans[number];
 type Props = {
   locale: Locale;
-  access: string;
   actions?: (plan: Plan) => ReactNode;
   compare?: boolean;
 };
 
-export function PlanComparison({ locale, access, actions, compare }: Props) {
+export function PlanComparison({ locale, actions, compare }: Props) {
   const { common, pricing: copy } = getDictionary(locale);
   const rows = plans.map((plan) => {
     const limits = planLimits[plan];
@@ -44,13 +44,17 @@ export function PlanComparison({ locale, access, actions, compare }: Props) {
             <p className="mt-2 text-sm">{copy[plan]}</p>
             <ul className="my-5 space-y-2 text-sm">
               <li>{limits.clients === null ? copy.unlimited : `${limits.clients} ${copy.clients} · ${limits.documentsPerMonth} ${copy.perMonthDocs}`}</li>
-              {copy.features[plan].map((item) => <li key={item}>{item}</li>)}
+              <li>{copy.basic}</li>
+              <li className={limits.companyLogo ? undefined : "excluded"}>{limits.companyLogo ? copy.logo : copy.noLogo}</li>
+              {limits.duplicateDocuments && <li>{copy.duplicate}</li>}
+              {limits.csvExport && <li>{copy.csv}</li>}
+              {limits.monthlyBulkInvoices && <li>{copy.monthly}</li>}
             </ul>
             <div className="mt-auto">
               {actions ? actions(plan) : (
-                <Link href={plan === "starter" ? "/register" : access}
+                <Link href={betaAccessHrefForPlan(plan)} data-plan={plan}
                   className={buttonClass({ variant: plan === "pro" ? "primary" : "secondary", size: "full" })}>
-                  {plan === "starter" ? common.createFreeAccount : `${common.requestAccess} · ${name}`}
+                  {`${common.requestAccess} · ${name}`}
                 </Link>
               )}
             </div>

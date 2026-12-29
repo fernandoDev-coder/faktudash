@@ -152,8 +152,8 @@ export function cleanLogoUrl(value: string | null): ValidationResult {
   const candidate = extractNestedImageUrl(raw);
   const parsed = parseUrl(candidate);
 
-  if (!parsed || !["http:", "https:"].includes(parsed.protocol)) {
-    return { value: candidate, error: "La URL del logo debe ser una URL publica http o https." };
+  if (!parsed || parsed.protocol !== "https:" || parsed.username || parsed.password) {
+    return { value: candidate, error: "El logotipo requiere una dirección HTTPS sin credenciales." };
   }
 
   return { value: parsed.toString() };

@@ -19,11 +19,11 @@ export function PublicHeader({ locale, demo = false }: { locale: Locale; demo?: 
           </> : <>
             <Link href="/#workflow">{home.how}</Link>
             <Link href="/pricing">{common.pricing}</Link>
-            <Link href="/demo">Demo</Link>
+            <Link href="/support">{locale === "es" ? "Ayuda" : "Help"}</Link>
           </>}
           <LanguageSwitcher locale={locale} labels={{ language: common.language, es: common.spanish, en: common.english }} />
         </nav>
-        <Link href={demo ? "/" : "/login"} className={buttonClass({ variant: "secondary", size: "sm" })}>
+        <Link data-cta={demo ? undefined : "login"} href={demo ? "/" : "/login"} className={buttonClass({ variant: "secondary", size: "sm" })}>
           {demo ? home.exit : common.login} <span aria-hidden="true">{demo ? "×" : "↗"}</span>
         </Link>
       </div>

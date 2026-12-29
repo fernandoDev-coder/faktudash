@@ -4,7 +4,7 @@ FaktuDash ayuda a profesionales y pequeños negocios a preparar facturas y presu
 
 ## Probar el recorrido sin una cuenta
 
-1. Abre la portada y selecciona **Probar con una factura**. En la demo verás un resumen de facturas recientes. El importe emitido se calcula por separado del importe en borrador. El resumen se limita a las filas mostradas y no mide cobros.
+1. Abre directamente la ruta de pruebas `/demo`. En la demo verás un resumen de facturas recientes. El importe emitido se calcula por separado del importe en borrador. El resumen se limita a las filas mostradas y no mide cobros.
 2. En la factura de ejemplo cambia la base de 120,00 € a 100,50 € y el IVA a 10 %. El total debe pasar de 145,20 € a 110,55 €. Añade una línea y prueba a quitarla. **Restablecer ejemplo** recupera los valores iniciales.
 3. En **Facturación mensual**, simula los borradores de los dos clientes seleccionados. El total esperado es 363,00 €. Cambiar un importe invalida la simulación anterior.
 4. Usa **Salir de la demo** para volver al inicio. El enlace forma parte de la cabecera flexible para mantenerse dentro de sus márgenes en pantallas estrechas.
@@ -16,7 +16,7 @@ El editor y el lote de ejemplo funcionan en el navegador. No guardan ni emiten d
 La marca utiliza una F geométrica, verde petróleo, un acento naranja y fondos cálidos. El texto usa las fuentes del sistema. La portada reserva la cursiva para la propuesta principal. Los listados se organizan por filas y divisores. La vista móvil de impresión muestra los importes de cada concepto con sus etiquetas, mientras que en papel se conserva la tabla A4.
 
 - [Estilos globales](../app/globals.css) define los colores semánticos, estados, tipografía, espaciado, foco y reglas de impresión.
-- [Estilos de producto](../app/product.css) agrupa cabecera, muestra de factura, comparación de planes, acciones y resumen financiero.
+- [Estilos de producto](../app/product.css) agrupa cabecera, portada, comparación de planes, acciones y resumen financiero.
 - [Diccionario](../lib/i18n.ts) contiene los textos de la portada, planes y resumen en español e inglés.
 
 El tema inicial es claro. Se respeta la selección explícita de tema oscuro. El guardado de borradores en el dispositivo es opcional. Al desmarcarlo cesan las escrituras posteriores. Para eliminar una copia existente utiliza la acción de descartar o borra los datos del sitio. Evita guardar datos personales en equipos compartidos.
@@ -50,7 +50,7 @@ npm audit --audit-level=moderate
 npm audit signatures
 ```
 
-Para comprobar la interfaz, sirve la compilación local con `npm run start -- -H 127.0.0.1 -p 3100`. En otra terminal ejecuta `node scripts/verify-ui.mjs` con `FAKTUDASH_BROWSER_TOOLS` apuntando a una carpeta externa con Playwright instalado y `CHROME_PATH` al ejecutable de Chrome. El formulario de contacto necesita direcciones sintéticas de soporte, contacto legal y privacidad al compilar y servir la aplicación. La prueba no envía mensajes.
+Para comprobar la interfaz, sirve la compilación local con `npm run start -- -H 127.0.0.1 -p 3100`. En otra terminal ejecuta `node scripts/verify-ui.mjs` con `FAKTUDASH_BROWSER_TOOLS` apuntando a una carpeta externa con Playwright instalado y `CHROME_PATH` al ejecutable de Chrome. La prueba comprueba la alternativa si el formulario está apagado e intercepta el envío si está activo. Usa solo variables sintéticas y un entorno aislado. Consulta la [revisión de la beta](beta-profesional.md).
 
 La matriz incluye español e inglés, temas claro y oscuro y anchos de 320, 375, 390, 768, 1024, 1440 y 1920 píxeles. También cubre los límites de la cabecera, los cálculos de IVA, la navegación con teclado, los borradores y las acciones para compartir.
 

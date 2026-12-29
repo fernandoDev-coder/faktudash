@@ -1,3 +1,4 @@
+import { MIN_PASSWORD_LENGTH } from "@/lib/password";
 import { canUseAuthEnvironment } from "@/lib/supabase/environment";
 import Link from "next/link";
 import { updateRecoveredPasswordAction } from "@/app/actions/auth";
@@ -41,7 +42,7 @@ export default async function ResetPasswordPage({
               <div className="space-y-2">
                 <PasswordField
                   label={t.auth.newPassword}
-                  minLength={10}
+                  minLength={MIN_PASSWORD_LENGTH}
                   autoComplete="new-password"
                   showLabel={t.auth.showPassword}
                   hideLabel={t.auth.hidePassword}
@@ -58,7 +59,7 @@ export default async function ResetPasswordPage({
               <PasswordField
                 label={t.auth.confirmPassword}
                 name="password_confirm"
-                minLength={10}
+                minLength={MIN_PASSWORD_LENGTH}
                 autoComplete="new-password"
                 showLabel={t.auth.showPassword}
                 hideLabel={t.auth.hidePassword}

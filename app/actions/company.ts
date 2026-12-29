@@ -2,6 +2,8 @@
 
 import { enforceActionLimit } from "@/lib/rate-limit";
 
+import { companyLogoKey } from "@/lib/account-files";
+import { decodeImage } from "@/lib/validated-upload";
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -63,6 +65,9 @@ export async function saveCompanySettingsAction(formData: FormData) {
 
     if (limits.companyLogo) {
       uploadedLogoUrl = await uploadCompanyLogo(supabase, user.id, logoFile);
+      if (!uploadedLogoUrl && !logoUrl.value && formData.get("retain_logo") === "on") {
+        uploadedLogoUrl = companyLogoKey(user.id, existingCompany?.logo_url);
+      }
     }
   } catch (error) {
     redirect(`/settings/company?message=${encodeURIComponent((error as Error).message)}`);
@@ -95,7 +100,7 @@ export async function saveCompanySettingsAction(formData: FormData) {
     .single();
 
   if (error || !savedCompany) {
-    redirect(`/settings/company?message=${encodeURIComponent(error?.message ?? "No se pudo guardar la configuracion.")}`);
+    redirect(`/settings/company?message=${encodeURIComponent("No se pudo guardar la configuración.")}`);
   }
 
   await createAuditLog(supabase, user.id, "company_settings", savedCompany.id, "company_settings_updated");
@@ -131,19 +136,21 @@ async function uploadCompanyLogo(
     throw new Error("El logo no puede superar 2 MB.");
   }
 
+  const clean = await decodeImage(value, MAX_LOGO_BYTES, true).catch(() => null);
+  if (!clean) throw new Error("No se pudo validar la imagen. Usa un PNG, JPG o WebP estático de hasta 2 MB.");
   const storage = supabase.storage.from(LOGO_BUCKET);
   const objectPath = `${ownerId}/${randomUUID()}.${extension}`;
   // Keep the previous logo recoverable if upload or the settings write fails.
   // Account deletion already removes files scoped to this owner.
-  const { error } = await storage.upload(objectPath, Buffer.from(await value.arrayBuffer()), {
+  const { error } = await storage.upload(objectPath, clean, {
     cacheControl: "60",
     contentType: value.type,
     upsert: false,
   });
 
   if (error) {
-    throw new Error(`No se pudo subir el logo: ${error.message}`);
+    throw new Error("No se pudo subir el logotipo.");
   }
 
-  return storage.getPublicUrl(objectPath).data.publicUrl;
+  return objectPath;
 }

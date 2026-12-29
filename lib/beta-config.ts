@@ -1,14 +1,21 @@
-export const contactEmails = {
-  legal: getPublicContactEmail(process.env.NEXT_PUBLIC_LEGAL_CONTACT_EMAIL),
-  privacy: getPublicContactEmail(process.env.NEXT_PUBLIC_PRIVACY_CONTACT_EMAIL),
-  support: getPublicContactEmail(process.env.NEXT_PUBLIC_SUPPORT_CONTACT_EMAIL),
-} as const;
+import "server-only";
 
-export function contactHref(email: string, subject = "FaktuDash") {
-  return email ? `mailto:${email}?subject=${encodeURIComponent(subject)}` : "/contact";
+// Only publish explicitly verified role inboxes. Never fall back to the delivery address.
+const verified = new Set(process.env.VERIFIED_CONTACT_CHANNELS?.split(",").map(key => key.trim()));
+export const contactEmails = {
+  legal: verified.has("legal") ? "legal@faktudash.com" : "",
+  contact: verified.has("contact") ? "contacto@faktudash.com" : "",
+  support: verified.has("support") ? "soporte@faktudash.com" : "",
+  privacy: verified.has("privacy") ? "privacidad@faktudash.com" : "",
+};
+
+export function betaAccessHrefForPlan(plan?: "starter" | "pro" | "premium") {
+  const query = new URLSearchParams({ reason: "access" });
+  if (plan) query.set("plan", plan);
+  return "/contact?" + query.toString();
 }
 
-export const betaAccessHref = contactHref(contactEmails.support, "Solicitud de acceso beta FaktuDash");
+export const betaAccessHref = betaAccessHrefForPlan();
 
 export function isBetaMode() {
   return process.env.BETA_MODE !== "false";
@@ -24,9 +31,4 @@ export function isStripeLiveEnabled() {
 
 export function getPaymentUnavailableMessage() {
   return "Los pagos todavia no estan disponibles durante la beta privada.";
-}
-
-function getPublicContactEmail(value: string | undefined) {
-  const email = value?.trim() ?? "";
-  return /^[^\s@?&#]+@[^\s@?&#]+\.[^\s@?&#]+$/.test(email) ? email : "";
 }

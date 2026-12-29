@@ -4,6 +4,8 @@ Aplicacion SaaS con Next.js App Router, TypeScript, Tailwind CSS, Supabase y Str
 
 ## Estado
 
+Consulta la [guía de beta privada](docs/beta-profesional.md) para configurar contacto, permisos, textos legales e indexación antes de publicar.
+
 La [guía de FaktuDash V2](docs/faktudash-v2.md) describe la nueva interfaz, los planes de la beta, la migración de cuotas y las pruebas de revisión.
 
 Beta privada/pre-lanzamiento. La aplicacion incluye una arquitectura inicial orientada a VeriFactu y esta en proceso de adaptacion a requisitos fiscales, pero no garantiza cumplimiento completo ni debe presentarse como software certificado u homologado.

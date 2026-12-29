@@ -1,6 +1,8 @@
+export const MIN_PASSWORD_LENGTH = 15;
+
 export function validatePassword(password: string) {
-  if (password.length < 10) {
-    return "La contrasena debe tener al menos 10 caracteres.";
+  if (password.length < MIN_PASSWORD_LENGTH) {
+    return `La contrasena debe tener al menos ${MIN_PASSWORD_LENGTH} caracteres.`;
   }
 
   if (!/[A-Z]/.test(password)) {

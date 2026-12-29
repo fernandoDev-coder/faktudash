@@ -16,6 +16,9 @@ export const ratePolicies = {
   export: { limit: 10, seconds: 60 },
   monthly: { limit: 5, seconds: 60 },
   admin: { limit: 30, seconds: 60 },
+  contact: { limit: 4, seconds: 900 },
+  contactDuplicate: { limit: 1, seconds: 300 },
+  contactDaily: { limit: 40, seconds: 86400 },
   callback: { limit: 30, seconds: 60 },
   locale: { limit: 60, seconds: 60 },
   webhook: { limit: 120, seconds: 60 },
@@ -34,7 +37,7 @@ export async function requestActor() {
 export async function checkRateLimit(policy: Policy, actor: string): Promise<LimitResult> {
   const { limit, seconds } = ratePolicies[policy];
   // Local UI development can run without a provisioned database. Never bypass in production.
-  if (process.env.NODE_ENV !== "production" && process.env.RATE_LIMIT_LOCAL_BYPASS === "true") return { allowed: true, retryAfter: 0 };
+  if (!policy.startsWith("contact") && process.env.NODE_ENV !== "production" && process.env.RATE_LIMIT_LOCAL_BYPASS === "true") return { allowed: true, retryAfter: 0 };
   const key = createHash("sha256").update(`${policy}:${actor}`).digest("hex");
   try {
     const { data, error } = await createAdminClient().rpc("consume_rate_limit", { p_key: key, p_limit: limit, p_window_seconds: seconds });
