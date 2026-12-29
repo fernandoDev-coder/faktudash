@@ -2,10 +2,16 @@ type EventName = "contact_submit_success" | "beta_access_request" | "signup_star
 type Tag = (...values: unknown[]) => void;
 type TagWindow = Window & { dataLayer?: IArguments[]; gtag?: Tag };
 
-export const consentKey = "faktudash-consent-v1";
+export const consentKey = "faktudash-consent-v2";
 export const consentDuration = 180 * 86400000;
 export const canonical = "https://www.faktudash.com";
-const routes = new Set(["/", "/pricing", "/support", "/contact"]);
+const routes = new Set(["/", "/pricing", "/contact"]);
+export function isPublicMeasurementPath(path: string) { return routes.has(path); }
+
+export function recordDecision(analytics: boolean) {
+  const decidedAt = Date.now();
+  return { version: 2, analytics, decidedAt, expires: decidedAt + consentDuration };
+}
 type Session = {
   path: string;
   id: string;
@@ -17,15 +23,16 @@ let active: Session | undefined;
 
 export function preference() {
   try {
-    const { analytics, expires } = JSON.parse(localStorage.getItem(consentKey) || "null");
-    if (typeof analytics === "boolean" && Number.isSafeInteger(expires) && expires > Date.now() &&
-        expires <= Date.now() + consentDuration) return { analytics, expires };
+    const { version, analytics, decidedAt, expires } = JSON.parse(localStorage.getItem(consentKey) || "null");
+    const now = Date.now();
+    if (version === 2 && typeof analytics === "boolean" && Number.isSafeInteger(decidedAt) &&
+        decidedAt <= now && expires === decidedAt + consentDuration && expires > now) return { analytics, expires };
   } catch { /* Missing, invalid or blocked storage keeps measurement off. */ }
   return null;
 }
 
 function allowed(path: string) {
-  return location.origin === canonical && routes.has(path) && location.pathname === path && preference()?.analytics === true;
+  return location.origin === canonical && isPublicMeasurementPath(path) && location.pathname === path && preference()?.analytics === true;
 }
 
 function emit(name: EventName | "page_view" | "pricing_view" | "plan_selected" | "cta_click", fields = {}) {

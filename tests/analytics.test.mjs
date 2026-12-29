@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { measurementId } from "../lib/analytics-config.ts";
-import { startMeasurement, stopMeasurement, consentKey, canonical } from "../lib/measurement.ts";
+import { approvedOwner, measurementId } from "../lib/analytics-config.ts";
+import { startMeasurement, stopMeasurement, consentKey, canonical, recordDecision, preference, isPublicMeasurementPath } from "../lib/measurement.ts";
 
 test("measurement requires both production flags and the configured public stream", () => {
   const keys = ["VERCEL_ENV", "APP_ENV", "NEXT_PUBLIC_GA_MEASUREMENT_ID"];
@@ -27,15 +27,63 @@ test("consent cannot enable private, unknown or authentication routes", () => {
   const original = keys.map(k => Object.getOwnPropertyDescriptor(globalThis,k));
   try {
     let path;
-    const saved = JSON.stringify({analytics:true, expires:Date.now()+60000});
+    const saved = JSON.stringify(recordDecision(true));
     Object.defineProperty(globalThis,"localStorage",{configurable:true,value:{getItem:key=>key===consentKey?saved:null}});
     Object.defineProperty(globalThis,"location",{configurable:true,value:{origin:canonical,get pathname(){return path;}}});
     Object.defineProperty(globalThis,"document",{configurable:true,get(){throw new Error("Tag creation attempted");}});
-    for (path of ["/admin","/dashboard","/clients","/budgets","/settings/company/logo","/expenses","/invoices/42","/login","/register","/auth/callback","/legal/privacidad","/pricing/other","/unknown"]) {
+    for (path of ["/admin","/dashboard","/clients","/budgets","/settings/company/logo","/expenses","/invoices/42","/login","/register","/auth/callback","/legal/privacidad","/pricing/other","/support","/unknown"]) {
+      assert.equal(isPublicMeasurementPath(path), false);
       startMeasurement(path,process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || "");
     }
     stopMeasurement();
   } finally {
     keys.forEach((key,i)=>{if(original[i])Object.defineProperty(globalThis,key,original[i]);else delete globalThis[key];});
+  }
+});
+
+test("the public identity is hidden and GA stays off until legal approval and both role inboxes are present", () => {
+  const values = {
+    VERCEL_ENV: "production", APP_ENV: "production", LEGAL_PUBLICATION_APPROVED: "true",
+    LEGAL_OWNER_NAME: "Synthetic company", LEGAL_OWNER_TYPE: "Fixture", LEGAL_ADDRESS: "Test address",
+    LEGAL_TAX_ID: "Synthetic tax ID", NEXT_PUBLIC_LEGAL_CONTACT_EMAIL: "legal@faktudash.com",
+    NEXT_PUBLIC_PRIVACY_CONTACT_EMAIL: "privacidad@faktudash.com",
+  };
+  const saved = process.env;
+  try {
+    process.env = {...saved,...values};
+    assert.equal(approvedOwner()?.name, values.LEGAL_OWNER_NAME);
+    for(const key of Object.keys(values)){
+      process.env[key] = " ";
+      assert.equal(approvedOwner(),null,key);
+      assert.equal(measurementId(),null,key);
+      process.env[key] = values[key];
+    }
+    process.env.NEXT_PUBLIC_PRIVACY_CONTACT_EMAIL = "forward@example.invalid";
+    assert.equal(approvedOwner(),null);
+    process.env = {...saved,...values,LEGAL_PUBLICATION_APPROVED:"false"};
+    assert.equal(measurementId(),null);
+    assert.equal(approvedOwner(),null);
+    process.env = {...saved,...values,VERCEL_ENV:"preview"};
+    assert.equal(approvedOwner(),null);
+  } finally { process.env = saved; }
+});
+
+test("only current, timestamped visitor choices can enable analytics", () => {
+  const original = Object.getOwnPropertyDescriptor(globalThis,"localStorage");
+  let value;
+  try {
+    Object.defineProperty(globalThis,"localStorage",{configurable:true,value:{getItem:key=>key===consentKey?JSON.stringify(value):null}});
+    for (const invalid of [null, true, {analytics:true,expires:Date.now()+60000}, {...recordDecision(true),version:1},
+      {...recordDecision(true),decidedAt:0}, {...recordDecision(true),expires:1}, {...recordDecision(true),analytics:"yes"}]) {
+      value=invalid;
+      assert.equal(preference(),null);
+    }
+    for (const allowed of [false,true]) {
+      value=recordDecision(allowed);
+      assert.equal(preference()?.analytics,allowed);
+    }
+  } finally {
+    if(original)Object.defineProperty(globalThis,"localStorage",original);
+    else delete globalThis.localStorage;
   }
 });

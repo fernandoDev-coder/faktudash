@@ -1,3 +1,4 @@
+import { LegalOwner } from "@/components/legal-owner";
 import type { Metadata } from "next";
 import { EnglishLegalPage } from "@/components/english-legal-page";
 import { getLocale } from "@/lib/i18n";
@@ -13,10 +14,8 @@ export const metadata: Metadata = {
 export default async function LegalNoticePage() {
   if (await getLocale() === "en") return <EnglishLegalPage kind="notice" />;
   return (
-    <LegalPage title="Aviso legal" updatedAt="28 de diciembre de 2026">
-      <LegalSection title="Titular y contacto">
-        <p>FaktuDash es el nombre comercial del servicio. Falta confirmar y publicar la identidad o razón social del titular, domicilio, NIF y datos registrales que procedan. Para consultas legales utiliza el correo indicado al final.</p>
-      </LegalSection>
+    <LegalPage title="Aviso legal" updatedAt="29 de diciembre de 2026">
+      <LegalOwner es privacy={false} />
       <LegalSection title="Objeto y acceso">
         <p>La aplicación permite organizar clientes, facturas, presupuestos, gastos y datos de empresa. El acceso gratuito requiere registro y confirmación del correo. Durante la beta privada puedes solicitar acceso anticipado a Pro o Premium sin contratar una suscripción.</p>
       </LegalSection>

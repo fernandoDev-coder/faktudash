@@ -5,10 +5,11 @@ import { once } from "node:events";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import next from "next";
-import { canonical, consentKey } from "../lib/measurement.ts";
+import { canonical, consentKey, recordDecision } from "../lib/measurement.ts";
 import { measurementId } from "../lib/analytics-config.ts";
 
 const id = measurementId();
+assert.equal(process.env.LEGAL_OWNER_NAME,"EntidadSinteticaQA","Use the synthetic publisher only");
 assert.ok(id, "Supply the production-only measurement ID to the isolated local build and this test");
 assert.equal(new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname, "127.0.0.1");
 assert.equal(process.env.PAYMENTS_ENABLED, "false");
@@ -56,6 +57,12 @@ async function check(browser) {
     return route.abort();
   });
   const page = await ctx.newPage();
+  const pending = new Set();
+  let lastActivity = Date.now();
+  page.on("request",request=>{ pending.add(request); lastActivity = Date.now(); });
+  const finished = request=>{ pending.delete(request); lastActivity = Date.now(); };
+  page.on("requestfinished",finished);
+  page.on("requestfailed",finished);
   page.on("pageerror", err => failures.push(err.name));
   const dialog = page.locator("dialog.consent[open]");
   const frames = page.locator('iframe[title="Analytics"]');
@@ -64,6 +71,15 @@ async function check(browser) {
   const go = async route => {
     await page.goto(canonical + route);
     await page.waitForLoadState("networkidle");
+    // WebKit can start the Next header prefetch after the first networkidle signal.
+    // Let these first-party requests finish before replacing the legal document.
+    if (route.startsWith("/legal/")) {
+      const started = Date.now();
+      while (pending.size || Date.now() - Math.max(started, lastActivity) < 1200) {
+        assert.ok(Date.now() - started < 15000, "Legal page requests did not settle");
+        await page.waitForTimeout(100);
+      }
+    }
   };
   const button = name => page.getByRole("button", {name, exact:true}).first();
   const settings = async () => {
@@ -80,17 +96,34 @@ async function check(browser) {
     assert.equal(await frames.count(),0);
   };
   try {
+    await go("/legal/aviso-legal");
+    assert.ok((await page.locator("main").innerText()).includes("EntidadSinteticaQA"));
+    await go("/legal/privacidad");
+    assert.ok((await page.locator("main").innerText()).includes("dos meses"));
+    await page.evaluate(saved=>{
+      localStorage.setItem("faktudash-consent-v1", JSON.stringify(saved));
+    },recordDecision(true));
     await go("/?q=" + leak + "#" + leak);
     await dialog.waitFor({timeout:8000});
     await quiet(0);
     assert.equal((await cookies()).length,0);
+    assert.equal(await page.locator('link[rel="preconnect"][href*="google"],link[rel="dns-prefetch"][href*="google"],script[src*="googletagmanager"]').count(),0);
+    await button("Cerrar").click();
+    await quiet(0);
+    await go("/pricing");
+    await dialog.waitFor();
     await button("Configurar preferencias").click();
     assert.equal(await dialog.locator('input:not(:disabled)').isChecked(),false);
+    await button("Guardar preferencias").click();
+    await quiet(0);
+    await settings();
     await button("Rechazar todas").click();
     await go("/pricing");
     await go("/contact?name=" + leak);
     await quiet(0);
     assert.equal((await cookies()).length,0);
+    const second = await ctx.newPage();
+    await second.goto(canonical+"/legal/cookies");
     await go("/?email=" + leak);
     await settings();
     await button("Aceptar todas").click();
@@ -102,6 +135,7 @@ async function check(browser) {
     assert.equal(config[2].send_page_view,false);
     assert.equal(config[2].allow_google_signals,false);
     assert.equal(config[2].allow_ad_personalization_signals,false);
+    assert.equal(events[0][2].analytics_storage,"denied");
     assert.equal(events[0][2].ad_storage,"denied");
     assert.equal(events[0][2].ad_user_data,"denied");
     assert.equal(events[0][2].ad_personalization,"denied");
@@ -147,8 +181,11 @@ async function check(browser) {
     assert.equal(external.length,3 + offset);
     assert.equal(await frames.count(),1);
     assert.ok((await cookies()).length);
-    await settings();
-    await button("Rechazar todas").click();
+    // Withdrawal in a separate tab must also destroy the tag in this one.
+    await second.getByRole("button",{name:"Configurar cookies",exact:true}).first().click();
+    await second.getByRole("button",{name:"Rechazar todas",exact:true}).click();
+    await frames.waitFor({state:"detached"});
+    await second.close();
     await quiet(3 + offset);
     assert.equal((await cookies()).length,0);
     await go("/");
@@ -158,13 +195,15 @@ async function check(browser) {
     await dialog.waitFor();
     await quiet(3 + offset);
     await page.goto(preview+"/");
-    await page.evaluate(key=>localStorage.setItem(key,JSON.stringify({analytics:true,expires:Date.now()+60000})),consentKey);
+    await page.evaluate(([key,decision])=>localStorage.setItem(key,JSON.stringify(decision)),[consentKey,recordDecision(true)]);
     await page.reload({waitUntil:"networkidle"});
     await quiet(3 + offset);
     assert.equal(await dialog.count(),0);
     assert.ok(views().every(e=>[canonical+"/",canonical+"/pricing",canonical+"/contact"].includes(e[2].page_location)));
     assert.ok(external.every(r=>!r.referrer && !r.payload));
-    assert.equal(JSON.stringify([events,external]).includes(leak),false);
+    for (const marker of [leak, "EntidadSinteticaQA", process.env.LEGAL_TAX_ID, process.env.LEGAL_ADDRESS]) {
+      assert.equal(JSON.stringify([events,external]).includes(marker),false);
+    }
     assert.deepEqual(failures,[]);
     console.log("PASS",browser.browserType().name(),{before:0,rejected:0,private:0,afterWithdrawal:0,spaScripts:1,views:views().length});
   } finally { await ctx.close(); }
@@ -173,7 +212,7 @@ async function check(browser) {
 try {
   await app.prepare();
   server.on("request",app.getRequestHandler());
-  for(const name of ["chromium","firefox","webkit"]) {
+  for(const name of ["webkit","chromium","firefox"]) {
     const browser = await engines[name].launch();
     try { await check(browser); } finally { await browser.close(); }
   }
