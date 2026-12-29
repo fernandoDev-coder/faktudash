@@ -15,7 +15,8 @@ export function getStripe() {
 
   if (!stripeClient) {
     stripeClient = new Stripe(secretKey, {
-      apiVersion: "2026-04-22.dahlia",
+      // Keep this explicit pin aligned with the Stripe SDK and review the webhook contract before enabling payments.
+      apiVersion: "2026-12-16.endive",
       typescript: true,
     });
   }
