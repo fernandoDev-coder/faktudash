@@ -265,5 +265,44 @@ test("security migrations execute against PostgreSQL and enforce access/atomicit
       await db.query("select public.finish_billing_event('evt_test',$1)",[retry.token]);
       assert.equal((await db.query("select public.claim_billing_event('evt_test') as r")).rows[0].r.status,"done");
     });
+    await t.test("all public tables enforce RLS and no anonymous role can write", async () => {
+      await owner();
+      const relations = await db.query(`
+        select c.relname, c.relrowsecurity,
+          has_table_privilege('anon', c.oid, 'insert,update,delete,truncate') as anon_write
+        from pg_class c join pg_namespace n on n.oid=c.relnamespace
+        where n.nspname='public' and c.relkind in ('r','p')
+      `);
+      assert.ok(relations.rows.length >= 12);
+      for (const table of relations.rows) {
+        assert.equal(table.relrowsecurity, true, table.relname);
+        assert.equal(table.anon_write, false, table.relname);
+      }
+    });
+
+    await t.test("restore the migrated synthetic database in an independent instance", async () => {
+      await owner();
+      const inventory = `select
+        (select count(*)::int from auth.users) as identities,
+        (select count(*)::int from public.invoices) as invoices,
+        (select count(*)::int from public.communities) as clients,
+        (select count(*)::int from public.fiscal_records) as fiscal,
+        (select count(*)::int from storage.objects) as objects,
+        (select count(*)::int from public.billing_events) as events`;
+      const expected = (await db.query(inventory)).rows[0];
+      assert.ok(expected.invoices > 0 && expected.clients > 0 && expected.events > 0);
+      const restored = new PGlite({ extensions: { pgcrypto }, loadDataDir: await db.dumpDataDir() });
+      try {
+        assert.deepEqual((await restored.query(inventory)).rows[0], expected);
+        await restored.query("select set_config('request.jwt.claims',$1,false)", [
+          JSON.stringify({ sub: b, role: "authenticated", session_id: sessions.get(b) }),
+        ]);
+        await restored.exec("set role authenticated");
+        assert.deepEqual((await restored.query("select id from public.invoices where owner_id=$1", [a])).rows, []);
+        await restored.exec("reset role");
+        await restored.exec("insert into public.billing_events(event_id,type,payload) values('evt_restore','test','{}')");
+        assert.deepEqual((await db.query(inventory)).rows[0], expected);
+      } finally { await restored.close(); }
+    });
   } finally { await db.close(); }
 });

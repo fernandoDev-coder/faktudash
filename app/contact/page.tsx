@@ -18,7 +18,7 @@ export default async function ContactPage({ searchParams }: {
   const query = await searchParams;
   const reason = isReason(query.reason) ? query.reason : "general";
   const plan = query.plan === "starter" || query.plan === "pro" || query.plan === "premium" ? query.plan : "";
-  const alternative = (reason === "privacy" ? contactEmails.privacy : contactEmails.support) || contactEmails.legal;
+  const alternative = (reason === "privacy" ? contactEmails.privacy : reason === "support" ? contactEmails.support : "") || contactEmails.contact;
   const enabled = Boolean(mailSettings());
 
   return <>

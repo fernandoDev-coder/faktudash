@@ -13,7 +13,7 @@ const expected = {
 };
 for (const [key, value] of Object.entries(expected)) if (env[key] !== value) missing.push(key);
 const verified = env.VERIFIED_CONTACT_CHANNELS?.split(",").map(key => key.trim());
-if (!["contact", "privacy", "support"].every(key => verified?.includes(key))) missing.push("VERIFIED_CONTACT_CHANNELS");
+if (!["contact", "privacy", "support", "legal"].every(key => verified?.includes(key))) missing.push("VERIFIED_CONTACT_CHANNELS");
 if (env.NEXT_PUBLIC_GA_MEASUREMENT_ID && !/^G-[A-Z0-9]{10}$/.test(env.NEXT_PUBLIC_GA_MEASUREMENT_ID)) missing.push("NEXT_PUBLIC_GA_MEASUREMENT_ID");
 if (missing.length) {
   console.error("Revisar antes del lanzamiento → " + missing.join(", "));

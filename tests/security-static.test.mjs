@@ -462,6 +462,10 @@ test("private beta disables real payments and removes legal placeholders", () =>
   assert.match(betaConfig, /import "server-only"/);
   assert.doesNotMatch(betaConfig, /gmail|hotmail/i);
   assert.match(footer, /contactEmails\.legal/);
+  assert.match(footer, /contactEmails\.contact/);
+  for (const [channel, alias] of [["legal","legal"], ["contact","contacto"], ["support","soporte"], ["privacy","privacidad"]]) {
+    assert.ok(betaConfig.includes(`verified.has("${channel}") ? "${alias}@faktudash.com" : ""`));
+  }
   assert.match(footer, /contactEmails\.privacy/);
   assert.match(footer, /contactEmails\.support/);
   assert.doesNotMatch(legalPages, /pendiente de completar|sustituye este texto|\[tu nombre\]|\[NIF\]|\[CIF\]|\[direccion\]|\[dirección\]/i);

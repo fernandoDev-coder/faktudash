@@ -18,7 +18,7 @@ export async function LegalFooter({ className = "" }: { className?: string }) {
       <nav aria-label={es ? "Atención" : "Assistance"} className="flex flex-wrap items-center gap-x-5 gap-y-2">
         <Link className="text-link" href="/support">{t.support}</Link>
         <Link className="text-link" href="/contact">{t.contact}</Link>
-        {[contactEmails.legal, contactEmails.support, contactEmails.privacy].filter(Boolean).map(email =>
+        {[contactEmails.contact, contactEmails.legal, contactEmails.support, contactEmails.privacy].filter(Boolean).map(email =>
           <a key={email} href={"mailto:" + email} className="underline">{email}</a>)}
       </nav>
       <nav aria-label="Legal" className="flex flex-wrap items-center gap-x-5 gap-y-2">

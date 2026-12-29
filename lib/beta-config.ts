@@ -3,7 +3,8 @@ import "server-only";
 // Only publish explicitly verified role inboxes. Never fall back to the delivery address.
 const verified = new Set(process.env.VERIFIED_CONTACT_CHANNELS?.split(",").map(key => key.trim()));
 export const contactEmails = {
-  legal: verified.has("contact") ? "contacto@faktudash.com" : "",
+  legal: verified.has("legal") ? "legal@faktudash.com" : "",
+  contact: verified.has("contact") ? "contacto@faktudash.com" : "",
   support: verified.has("support") ? "soporte@faktudash.com" : "",
   privacy: verified.has("privacy") ? "privacidad@faktudash.com" : "",
 };
