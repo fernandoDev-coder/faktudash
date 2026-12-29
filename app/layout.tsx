@@ -5,7 +5,8 @@ import { TextareaAutosize } from "@/components/textarea-autosize";
 import { getDictionary, getLocale } from "@/lib/i18n";
 import { getSiteUrl } from "@/lib/site-url";
 import { Consent } from "@/components/consent";
-import { measurementId, production } from "@/lib/seo";
+import { measurementId } from "@/lib/analytics-config";
+import { production } from "@/lib/seo";
 import "./globals.css";
 
 export const metadata: Metadata = {

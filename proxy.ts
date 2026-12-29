@@ -1,3 +1,4 @@
+import { measurementId } from "@/lib/analytics-config";
 import type { NextRequest } from "next/server";
 import { updateSession } from "@/lib/supabase/proxy";
 import { shouldUpgradeInsecureRequests } from "@/lib/csp";
@@ -23,8 +24,7 @@ export async function proxy(request: NextRequest) {
     ["img-src", "'self'", "https:", "data:", "blob:"],
     ["font-src", "'self'", "data:"],
     ["connect-src", "'self'", "https://*.supabase.co", "wss://*.supabase.co", "https://api.stripe.com",
-      ...(process.env.VERCEL_ENV === "production" && process.env.APP_ENV === "production" && process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID
-        ? ["https://*.google-analytics.com", "https://*.analytics.google.com", "https://www.googletagmanager.com"] : [])],
+      ...(measurementId() ? ["https://*.google-analytics.com", "https://*.analytics.google.com", "https://www.googletagmanager.com"] : [])],
     ["frame-src", "'self'", "https://js.stripe.com", "https://hooks.stripe.com"],
     ...(shouldUpgradeInsecureRequests(request.nextUrl) ? [["upgrade-insecure-requests"]] : []),
   ]

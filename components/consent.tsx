@@ -17,29 +17,31 @@ export function CookieSettings({ es }: { es: boolean }) {
 export function Consent({ es, id }: { es: boolean; id: string | null }) {
   const path = usePathname();
   const dialog = useRef<HTMLDialogElement>(null);
+  const blocked = useRef(false);
   const [available, setAvailable] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [analytics, setAnalytics] = useState(false);
   const [notice, setNotice] = useState("");
 
+  useEffect(() => stopMeasurement, []);
+
   useEffect(() => {
     const enabled = !!id && location.origin === canonical;
     const element = dialog.current!;
-    let cleanup: (() => void) | undefined;
     let timer: number;
     function open() {
       setAvailable(enabled);
-      setAnalytics(enabled && !!preference()?.analytics);
+      setAnalytics(enabled && !blocked.current && !!preference()?.analytics);
       setExpanded(true);
       if (!element.open) element.showModal();
     }
     function sync() {
-      cleanup?.();
       clearTimeout(timer);
-      const saved = preference();
+      const saved = blocked.current ? null : preference();
       if (enabled && id && saved?.analytics) {
-        cleanup = startMeasurement(path, id);
+        startMeasurement(path, id);
       } else {
+        stopMeasurement();
         clearAnalyticsCookies();
       }
       if (saved) {
@@ -70,7 +72,6 @@ export function Consent({ es, id }: { es: boolean; id: string | null }) {
     sync();
     return () => {
       clearTimeout(timer);
-      cleanup?.();
       window.removeEventListener(openSettings, open);
       window.removeEventListener("storage", storage);
       window.removeEventListener("pagehide", stopMeasurement);
@@ -80,20 +81,24 @@ export function Consent({ es, id }: { es: boolean; id: string | null }) {
   }, [path, id]);
 
   function choose(allow: boolean) {
-    const previous = preference()?.analytics;
     if (!allow) {
       stopMeasurement();
       clearAnalyticsCookies();
     }
     try {
       localStorage.setItem(consentKey, JSON.stringify({ analytics: allow, expires: Date.now() + consentDuration }));
+      blocked.current = false;
       setNotice("");
     } catch {
+      blocked.current = true;
+      setAnalytics(false);
+      stopMeasurement();
+      clearAnalyticsCookies();
       setNotice(es ? "No se pudo guardar la preferencia. Revisa el almacenamiento del navegador." : "Could not save your choice. Check browser storage.");
       return;
     }
     dialog.current?.close();
-    if (previous !== allow) window.dispatchEvent(new Event("faktudash:sync"));
+    window.dispatchEvent(new Event("faktudash:sync"));
   }
 
   return <>
@@ -101,8 +106,8 @@ export function Consent({ es, id }: { es: boolean; id: string | null }) {
       <h2 className="text-xl font-semibold" id="cookie-title">{es ? "Tu privacidad" : "Your privacy"}</h2>
       <p className="my-4 text-sm leading-6" id="cookie-info">
         {es ? "Usamos almacenamiento necesario para la sesión y tus preferencias. " : "We use necessary storage for sessions and preferences. "}
-        {available ? (es ? "Con tu permiso, Google Analytics medirá visitas y acciones en las páginas públicas. Puedes retirar tu permiso desde el pie de página. " :
-          "With your permission, Google Analytics measures public page visits and actions. Withdraw permission in the footer. ") :
+        {available ? (es ? "Si aceptas, Google Analytics usará cookies para medir visitas y acciones públicas. Google trata identificadores del navegador, datos del dispositivo y la IP para estimar la ubicación. Puedes retirar tu permiso desde el pie de página. " :
+          "If you agree, Google Analytics uses cookies to measure public page visits and actions. Google processes browser identifiers, device data and IP addresses for approximate location. Withdraw permission in the footer. ") :
           (es ? "La analítica está desactivada en este entorno. " : "Analytics is disabled in this environment. ")}
         <a href="/legal/cookies" className="underline">{es ? "Política de cookies" : "Cookie policy"}</a>
       </p>

@@ -43,8 +43,3 @@ export async function publicMetadata(path: keyof typeof pages | `/legal/${string
     twitter: { card: "summary_large_image", title, description, images },
   };
 }
-
-export function measurementId() {
-  const id = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
-  return production && id && /^G-[A-Z0-9]{10}$/.test(id) ? id : null;
-}
