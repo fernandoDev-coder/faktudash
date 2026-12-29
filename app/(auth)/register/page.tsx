@@ -1,3 +1,4 @@
+import { MIN_PASSWORD_LENGTH } from "@/lib/password";
 import { betaAccessHref, isBetaMode } from "@/lib/beta-config";
 import { redirect } from "next/navigation";
 import Link from "next/link";
@@ -37,7 +38,7 @@ export default async function RegisterPage({
             <div className="space-y-2">
               <PasswordField
                 label={t.auth.password}
-                minLength={10}
+                minLength={MIN_PASSWORD_LENGTH}
                 autoComplete="new-password"
                 showLabel={t.auth.showPassword}
                 hideLabel={t.auth.hidePassword}
@@ -54,7 +55,7 @@ export default async function RegisterPage({
             <PasswordField
               label={t.auth.confirmPassword}
               name="password_confirm"
-              minLength={10}
+              minLength={MIN_PASSWORD_LENGTH}
               autoComplete="new-password"
               showLabel={t.auth.showPassword}
               hideLabel={t.auth.hidePassword}
