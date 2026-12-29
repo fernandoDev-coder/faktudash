@@ -20,6 +20,7 @@ export async function LegalPage({ kind }: { kind: Kind }) {
   const es = locale === "es";
   const { title, sections } = documents[kind];
   const owner = publicOwner();
+  const email = kind === "aviso-legal" ? contactEmails.legal : kind === "terminos" ? contactEmails.support : contactEmails.privacy;
 
   return <>
     <PublicHeader locale={locale} />
@@ -31,20 +32,24 @@ export async function LegalPage({ kind }: { kind: Kind }) {
         {!owner && <p className="balance mt-5">{es ? "Borrador para revisión. La identificación del titular y los canales de contacto requieren validación previa a la publicación." :
           "Draft for review. Operator details and contact channels require validation before publication."}</p>}
         <div className="mt-8 space-y-8 leading-7 text-zinc-700 [&_a]:underline">
+          {!owner && kind === "aviso-legal" && <p>{es ? "Queda por determinar si deben publicarse el NIF y el domicilio en esta fase y antes de una posible comercialización." :
+            "Tax ID and address disclosure requirements still need assessment for this phase and before any commercial launch."}</p>}
           {owner && (kind === "aviso-legal" || kind === "privacidad") && <section>
             <h2 className="text-xl font-semibold">{es ? "Titular y responsable" : "Operator and controller"}</h2>
-            <address className="not-italic">{owner.name} · {owner.type}<br />{owner.address}<br />
-              NIF {owner.tax}{owner.registry && <> · {owner.registry}</>}<br />
-              <a href={"mailto:" + contactEmails.legal}>{contactEmails.legal}</a>
-            </address>
+            <p>{owner.name}</p>
           </section>}
           {sections.map(([heading, enHeading, text, enText]) => <section key={heading}>
             <h2 className="mb-2 text-xl font-semibold text-zinc-950">{es ? heading : enHeading}</h2>
             <p>{es ? text : enText}</p>
           </section>)}
-          {kind === "privacidad" && <a className="block" href="https://www.aepd.es/">Agencia Española de Protección de Datos</a>}
+          {kind === "privacidad" && <>
+            <a className="block" href="https://www.aepd.es/">Agencia Española de Protección de Datos</a>
+            <a className="block" href={"https://policies.google.com/technologies/partner-sites?hl=" + locale} rel="noreferrer">{es ? "Cómo usa Google los datos de sitios asociados" : "How Google uses partner site data"}</a>
+          </>}
           {kind === "cookies" && <CookieSettings es={es} />}
           <div className="flex flex-wrap gap-5">
+            {email && <a href={"mailto:" + email}>{email}</a>}
+            {kind === "aviso-legal" && contactEmails.contact && <a href={"mailto:" + contactEmails.contact}>{contactEmails.contact}</a>}
             <Link href="/contact?reason=privacy">{es ? "Contacto de privacidad" : "Privacy contact"}</Link>
             {kind !== "terminos" && <Link href="/legal/terminos">{es ? "Términos de uso" : "Terms of use"}</Link>}
             <Link href="/pricing">{es ? "Planes" : "Plans"}</Link>

@@ -1,11 +1,14 @@
+import { approvedOwner, identificationReviewed } from "../lib/analytics-config.ts";
 import nextEnv from "@next/env";
 
 nextEnv.loadEnvConfig(process.cwd());
 const env = process.env;
-const required = ["LEGAL_OWNER_NAME", "LEGAL_OWNER_TYPE", "LEGAL_TAX_ID", "LEGAL_ADDRESS",
+const required = ["LEGAL_OWNER_NAME",
   "CONTACT_TO_EMAIL", "CONTACT_FROM_EMAIL", "EMAIL_API_KEY", "SUPABASE_SERVICE_ROLE_KEY",
   "NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_ANON_KEY"];
 const missing = required.filter(key => !env[key]?.trim());
+if (!identificationReviewed()) missing.push("LEGAL_NIF_REVIEW / LEGAL_ADDRESS_REVIEW");
+if (!approvedOwner()) missing.push("titular, aprobación, entorno y alias");
 const expected = {
   BETA_MODE: "true", PAYMENTS_ENABLED: "false", STRIPE_LIVE_ENABLED: "false",
   LEGAL_PUBLICATION_APPROVED: "true", CONTACT_ENABLED: "true",

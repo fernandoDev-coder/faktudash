@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { parseContact, reasons, validAddress } from "../lib/contact.ts";
-import { preference, consentDuration } from "../lib/measurement.ts";
+import { preference, recordDecision, consentDuration } from "../lib/measurement.ts";
 
 const base = { name: "  Ana  ", email: "test+tag@example.test", message: "A question about invoices", reason: "access", website: "", plan: "pro" };
 
@@ -33,7 +33,7 @@ test("consent fails closed on invalid, expired or inaccessible storage", () => {
       JSON.stringify({ analytics: "true", expires: Date.now() + 100 }),
       JSON.stringify({ analytics: true, expires: Date.now() + consentDuration * 2 })]) assert.equal(preference(), null);
     for (const analytics of [true, false]) {
-      choice = JSON.stringify({ analytics, expires: Date.now() + 60000 });
+      choice = JSON.stringify(recordDecision(analytics));
       assert.equal(preference().analytics, analytics);
     }
     Object.defineProperty(globalThis, "localStorage", { get() { throw new Error("blocked"); } });

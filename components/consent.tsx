@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { buttonClass } from "./button-styles";
-import { canonical, clearAnalyticsCookies, consentDuration, consentKey, preference, startMeasurement, stopMeasurement } from "@/lib/measurement";
+import { canonical, clearAnalyticsCookies, consentKey, isPublicMeasurementPath, recordDecision, preference, startMeasurement, stopMeasurement } from "@/lib/measurement";
 
 const openSettings = "faktudash:preferences";
 
@@ -52,7 +52,7 @@ export function Consent({ es, id }: { es: boolean; id: string | null }) {
           else timer = window.setTimeout(check, Math.min(left, 86400000));
         };
         check();
-      } else if (enabled && ["/", "/pricing", "/support", "/contact"].includes(path)) {
+      } else if (enabled && isPublicMeasurementPath(path)) {
         open();
         setExpanded(false);
       }
@@ -86,7 +86,7 @@ export function Consent({ es, id }: { es: boolean; id: string | null }) {
       clearAnalyticsCookies();
     }
     try {
-      localStorage.setItem(consentKey, JSON.stringify({ analytics: allow, expires: Date.now() + consentDuration }));
+      localStorage.setItem(consentKey, JSON.stringify(recordDecision(allow)));
       blocked.current = false;
       setNotice("");
     } catch {
@@ -105,11 +105,11 @@ export function Consent({ es, id }: { es: boolean; id: string | null }) {
     <dialog ref={dialog} className="consent" aria-labelledby="cookie-title" aria-describedby="cookie-info">
       <h2 className="text-xl font-semibold" id="cookie-title">{es ? "Tu privacidad" : "Your privacy"}</h2>
       <p className="my-4 text-sm leading-6" id="cookie-info">
-        {es ? "Usamos almacenamiento necesario para la sesión y tus preferencias. " : "We use necessary storage for sessions and preferences. "}
+        {es ? "FaktuDash usa almacenamiento necesario para la sesión y tus preferencias. " : "FaktuDash uses necessary storage for sessions and preferences. "}
         {available ? (es ? "Si aceptas, Google Analytics usará cookies para medir visitas y acciones públicas. Google trata identificadores del navegador, datos del dispositivo y la IP para estimar la ubicación. Puedes retirar tu permiso desde el pie de página. " :
           "If you agree, Google Analytics uses cookies to measure public page visits and actions. Google processes browser identifiers, device data and IP addresses for approximate location. Withdraw permission in the footer. ") :
           (es ? "La analítica está desactivada en este entorno. " : "Analytics is disabled in this environment. ")}
-        <a href="/legal/cookies" className="underline">{es ? "Política de cookies" : "Cookie policy"}</a>
+        <a href="/legal/privacidad" className="underline">{es ? "Privacidad" : "Privacy"}</a> · <a href="/legal/cookies" className="underline">{es ? "Política de cookies" : "Cookie policy"}</a>
       </p>
       {expanded && <div className="mb-4 space-y-3">
         <label className="block"><input type="checkbox" checked disabled /> {es ? "Necesarias" : "Necessary"}</label>
